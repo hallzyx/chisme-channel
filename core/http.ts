@@ -1,0 +1,59 @@
+// Web-standard Request -> Response, usable on Workers, Neon Functions, Deno or Node.
+import { randomToken, sha256 } from "./crypto.ts";
+import { HubError } from "./errors.ts";
+import { checkUrl } from "./events.ts";
+import { handleRpc, type Ctx } from "./mcp.ts";
+import { text } from "./tasks.ts";
+
+const MAX_BODY = 64 * 1024;
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+
+async function body(req: Request): Promise<any> {
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) throw new HubError("Body too large");
+  try { return JSON.parse(raw); } catch { throw new HubError("Invalid JSON", -32700); }
+}
+
+/** Owner-only: create or update an agent. A token is returned only when one is issued. */
+async function saveAgent(ctx: Ctx, input: any) {
+  const name = text(input?.name, "name", 64);
+  if (!/^[a-z0-9-]+$/.test(name)) throw new HubError("'name' must use a-z, 0-9 and -");
+  if (!Array.isArray(input.topics) || !input.topics.every((t: unknown) => typeof t === "string" && t)) {
+    throw new HubError("'topics' must be a list of strings");
+  }
+  const old = await ctx.store.getAgent(name);
+  const token = !old || input.rotate ? randomToken() : undefined;
+  let wake = old?.wake ?? null;
+  if (input.wake !== undefined) {
+    wake = input.wake && { url: checkUrl(input.wake.url, ctx.allowInsecureCallbacks), authorization: input.wake.authorization };
+  }
+  await ctx.store.saveAgent({ name, role: text(input.role, "role", 200), topics: input.topics, wake, tokenHash: token ? await sha256(token) : old!.tokenHash });
+  return { name, token };
+}
+
+export async function handle(req: Request, ctx: Ctx, adminToken: string | undefined): Promise<Response> {
+  const { pathname } = new URL(req.url);
+  const bearer = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+  try {
+    if (pathname === "/" && req.method === "GET") return json({ name: "agent-hub", mcp: "/mcp" });
+
+    if (pathname === "/admin/agents" && req.method === "POST") {
+      if (!adminToken || !bearer || (await sha256(bearer)) !== (await sha256(adminToken))) return json({ error: "unauthorized" }, 401);
+      return json(await saveAgent(ctx, await body(req)));
+    }
+
+    // /mcp with a Bearer header, or /mcp/<token> for clients that only accept a URL.
+    const match = pathname.match(/^\/mcp(?:\/([^/]+))?$/);
+    if (!match) return json({ error: "not found" }, 404);
+    const token = bearer ?? match[1];
+    const me = token ? await ctx.store.getAgentByTokenHash(await sha256(token)) : null;
+    if (!me) return json({ error: "unauthorized" }, 401);
+    if (req.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST" } });
+    const reply = await handleRpc(ctx, me, await body(req));
+    return reply ? json(reply) : new Response(null, { status: 202 });
+  } catch (e) {
+    if (e instanceof HubError) return json({ error: e.message }, 400);
+    console.error(e);
+    return json({ error: "internal error" }, 500);
+  }
+}

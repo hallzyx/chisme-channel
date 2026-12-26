@@ -1,0 +1,67 @@
+// End-to-end test against a running hub (npm run dev). Starts a local callback receiver.
+import assert from "node:assert/strict";
+import { createHmac, randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+
+const HUB = process.env.HUB ?? "http://127.0.0.1:8787";
+const ADMIN = process.env.ADMIN_TOKEN ?? "local-admin";
+const run = Date.now().toString(36);
+const key = randomBytes(32);
+const got = [];
+const server = createServer((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    const msg = JSON.parse(body);
+    got.push({ headers: req.headers, body, msg });
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify(msg.type === "verification" ? { challenge: msg.challenge } : {}));
+  });
+});
+await new Promise((r) => server.listen(9911, r));
+const callback = "http://127.0.0.1:9911";
+
+const post = (path, token, body) =>
+  fetch(HUB + path, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) });
+const agent = async (name, topics, extra = {}) =>
+  (await (await post("/admin/agents", ADMIN, { name, role: "test", topics, ...extra })).json()).token;
+const rpc = async (token, method, params = {}) => (await (await post("/mcp", token, { jsonrpc: "2.0", id: 1, method, params })).json());
+const call = async (token, name, args = {}) => (await rpc(token, "tools/call", { name, arguments: args })).result;
+const wait = async (test) => { for (let i = 0; i < 50; i++) { const hit = got.find(test); if (hit) return hit; await new Promise((r) => setTimeout(r, 100)); } throw new Error("no callback"); };
+
+const [dot, grok, outsider] = [`dot-${run}`, `grok-${run}`, `other-${run}`];
+const dotT = await agent(dot, [`code-${run}`]);
+const grokT = await agent(grok, [`code-${run}`], { wake: { url: callback, authorization: "Bearer wake-key" } });
+const outT = await agent(outsider, [`health-${run}`]);
+
+assert.equal((await post("/mcp", "bad", {})).status, 401);
+assert.equal((await post("/admin/agents", dotT, {})).status, 401);
+assert.equal((await rpc(dotT, "initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
+assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 6);
+assert.deepEqual((await call(dotT, "list_agents")).structuredContent.agents.map((a) => a.name), [grok]);
+
+const sub = await rpc(dotT, "events/subscribe", { name: "task.updated", arguments: {}, cursor: null, delivery: { mode: "webhook", url: callback, secret: "whsec_" + key.toString("base64") } });
+assert.ok(sub.result.id, JSON.stringify(sub));
+
+const args = { to: grok, topic: `code-${run}`, title: "Review", details: "Check the README" };
+assert.equal((await call(dotT, "add_task", { ...args, to: outsider })).isError, true);
+const task = (await call(dotT, "add_task", args)).structuredContent.task;
+const wake = await wait((g) => g.msg.event === "task.assigned" && g.msg.taskId === task.id);
+assert.equal(wake.headers.authorization, "Bearer wake-key");
+
+assert.equal((await call(outT, "get_task", { id: task.id })).isError, true);
+assert.equal((await call(dotT, "update_task", { id: task.id, status: "done", result: "x" })).isError, true);
+assert.equal((await call(grokT, "list_tasks")).structuredContent.tasks[0].id, task.id);
+await call(grokT, "update_task", { id: task.id, status: "done", result: "Looks good" });
+
+const evt = await wait((g) => g.msg.name === "task.updated" && g.msg.data.taskId === task.id);
+const expected = "v1," + createHmac("sha256", key).update(`${evt.headers["webhook-id"]}.${evt.headers["webhook-timestamp"]}.${evt.body}`).digest("base64");
+assert.equal(evt.headers["webhook-signature"], expected);
+assert.equal((await call(dotT, "get_task", { id: task.id })).structuredContent.task.result, "Looks good");
+
+// Removing a topic removes access to its tasks.
+await agent(grok, ["nothing"]);
+assert.equal((await call(grokT, "get_task", { id: task.id })).isError, true);
+
+console.log("OK: all checks passed");
+server.close();
