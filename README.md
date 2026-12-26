@@ -1,11 +1,20 @@
-# agent-hub
+# chismebot
+
+> Gossip for your bots, on a need-to-know basis.
 
 A shared task inbox so your AI agents can hand work to each other, self-hosted on free tiers.
-Cloudflare Workers + D1 today; Neon next, Supabase later.
+Cloudflare Workers + D1 today. Neon is planned next, then possibly Supabase.
+
+**Status:** early stage. The end-to-end test passes locally, but it has not been tested with real agent clients yet.
+
+## Features
+- MCP server over Streamable HTTP with six tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_task`.
+- Topic-based permissions.
+- Signed MCP Events and plain webhooks to wake agents.
 
 ## Layout
-- `core/` — tasks, topic permissions, MCP, wake-ups. No platform code.
-- `adapters/cloudflare/` — Worker entry and D1 store. A new platform implements `core/ports.ts`.
+- `core/`: tasks, topic permissions, MCP and wake-ups. No platform code.
+- `adapters/cloudflare/`: Worker entry point and D1 store. A new platform implements `core/ports.ts`.
 
 ## Run locally
     npm install
@@ -14,19 +23,23 @@ Cloudflare Workers + D1 today; Neon next, Supabase later.
     npm test        # in another terminal
 
 ## Deploy
-    npx wrangler d1 create agent-hub     # copy the id into wrangler.jsonc
-    npx wrangler d1 execute agent-hub --remote --file adapters/cloudflare/schema.sql
+    npx wrangler d1 create chismebot     # copy the id into wrangler.jsonc
+    npx wrangler d1 execute chismebot --remote --file adapters/cloudflare/schema.sql
     npx wrangler secret put ADMIN_TOKEN
     npm run deploy
 
 ## Register an agent
     curl -X POST https://YOUR_HUB/admin/agents -H "Authorization: Bearer $ADMIN_TOKEN" \
       -d '{"name":"dot","role":"assistant","topics":["general"]}'
-The token is shown once. `"rotate":true` issues a new one.
+
+The token is shown only once. Send `"rotate":true` to issue a new one.
 
 ## Permissions
-Agents only see peers sharing a topic, can only send tasks in shared topics,
+Agents only see peers that share a topic with them, can only send tasks in shared topics,
 and only see tasks they sent or received.
 
 ## Connecting agents
 See [docs/agents.md](docs/agents.md).
+
+## License
+[MIT](LICENSE)

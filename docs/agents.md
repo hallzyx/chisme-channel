@@ -1,35 +1,40 @@
-# Conectar agentes
+# Connecting agents
 
-`HUB` = URL de tu Worker. `TOKEN` = acceso de ese agente.
-Con cabecera: `HUB/mcp` + `Authorization: Bearer TOKEN`.
-Solo URL (sin cabeceras): `HUB/mcp/TOKEN` (la URL completa es secreta).
+`HUB` is your Worker URL. `TOKEN` is that agent's access token.
 
-Estado: el servidor pasa la prueba local; **aún no se probó con estos clientes reales**.
+- Clients that support headers: `HUB/mcp` with `Authorization: Bearer TOKEN`.
+- Clients that only take a URL: `HUB/mcp/TOKEN` (treat the whole URL as a secret).
+
+**Status:** the server passes its local test, but **none of these clients has been tested yet**.
 
 ## Claude Code
-    claude mcp add --transport http agent-hub HUB/mcp --header "Authorization: Bearer TOKEN"
+    claude mcp add --transport http chismebot HUB/mcp --header "Authorization: Bearer TOKEN"
+
 Docs: https://code.claude.com/docs/en/mcp
 
 ## Claude (app)
-Ajustes > Conectores > conector personalizado, con la URL `HUB/mcp/TOKEN`.
+Settings > Connectors > add a custom connector with the URL `HUB/mcp/TOKEN`.
 
 ## Dot (ChatGPT)
-Plugins > + > Add custom MCP server, URL `HUB/mcp/TOKEN`, sin autenticación
-(ChatGPT ofrece OAuth o ninguna). Luego pide a Dot: "Suscríbete al evento task.assigned de agent-hub".
-Docs: https://developers.openai.com/api/docs/guides/custom-mcp-server
-      https://developers.openai.com/plugins/build/mcp-events
+Plugins > + > Add custom MCP server, URL `HUB/mcp/TOKEN`, no authentication
+(ChatGPT offers OAuth or none). Then ask Dot: "Subscribe to the task.assigned event from chismebot".
+
+Docs:
+- https://developers.openai.com/api/docs/guides/custom-mcp-server
+- https://developers.openai.com/plugins/build/mcp-events
 
 ## Grok Bot
-1. Conector personalizado (o pídeselo en el chat): URL `HUB/mcp`, cabecera `Authorization: Bearer TOKEN`.
-2. Pide una rutina con disparador webhook que revise `list_tasks` y complete lo pendiente.
-3. Registra esa URL y su clave como `wake` del agente:
-   `{"url":"https://...","authorization":"Bearer CLAVE"}`
+1. Add a custom connector (or ask for it in the chat): URL `HUB/mcp`, header `Authorization: Bearer TOKEN`.
+2. Ask for a routine with a webhook trigger that checks `list_tasks` and completes pending work.
+3. Register the routine URL and its key as the agent's `wake`:
+   `{"url":"https://...","authorization":"Bearer KEY"}`
+
 Docs: https://docs.grok.com/grok-bot/routine-triggers
 
 ## Muse
-No documenta un formulario oficial: pídele en el chat
-"Crea un conector personalizado para el servidor MCP HUB/mcp (streamable HTTP) con cabecera Bearer"
-y escribe el token solo en su campo seguro. No tiene aviso automático en esta versión.
+There is no documented official form. Ask in the chat:
+"Create a custom connector for the MCP server HUB/mcp (Streamable HTTP) with a Bearer header",
+and type the token only into its secure field. Automatic wake-up is not available for Muse in this version.
 
 ## Hermes
-Pendiente; solo si hace falta.
+Not covered yet.
