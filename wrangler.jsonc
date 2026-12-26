@@ -1,6 +1,6 @@
 {
-  "name": "agent-hub",
+  "name": "chismebot",
   "main": "adapters/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
-  "d1_databases": [{ "binding": "DB", "database_name": "agent-hub", "database_id": "REPLACE_WITH_YOUR_D1_ID" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "chismebot", "database_id": "REPLACE_WITH_YOUR_D1_ID" }]
 }

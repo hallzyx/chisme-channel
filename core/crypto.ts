@@ -3,7 +3,7 @@ const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16)
 
 export const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 
-export const randomToken = () => "ah_" + hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+export const randomToken = () => "cb_" + hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
 
 export function decodeSecret(secret: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(secret.replace(/^whsec_/, "")), (c) => c.charCodeAt(0));

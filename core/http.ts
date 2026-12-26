@@ -35,7 +35,7 @@ export async function handle(req: Request, ctx: Ctx, adminToken: string | undefi
   const { pathname } = new URL(req.url);
   const bearer = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   try {
-    if (pathname === "/" && req.method === "GET") return json({ name: "agent-hub", mcp: "/mcp" });
+    if (pathname === "/" && req.method === "GET") return json({ name: "chismebot", mcp: "/mcp" });
 
     if (pathname === "/admin/agents" && req.method === "POST") {
       if (!adminToken || !bearer || (await sha256(bearer)) !== (await sha256(adminToken))) return json({ error: "unauthorized" }, 401);
