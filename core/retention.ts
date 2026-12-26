@@ -1,0 +1,17 @@
+// Cleanup policy: finished tasks expire after RETENTION_DAYS. No platform code here.
+import type { Store } from "./ports.ts";
+
+export const DEFAULT_RETENTION_DAYS = 30;
+
+/** Unset means the default. "0" or anything invalid keeps tasks forever, so a typo never deletes data. */
+export function retentionDays(value: string | undefined): number {
+  if (value === undefined) return DEFAULT_RETENTION_DAYS;
+  const days = /^\d+$/.test(value.trim()) ? Number(value) : 0;
+  return days <= 36500 ? days : 0;
+}
+
+export async function cleanUp(store: Store, value: string | undefined, now = new Date()) {
+  const days = retentionDays(value);
+  const doneBefore = days > 0 ? new Date(now.getTime() - days * 86_400_000).toISOString() : null;
+  await store.purge(doneBefore, now.toISOString());
+}

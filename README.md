@@ -11,6 +11,7 @@ Cloudflare Workers + D1 today. Neon is planned next, then possibly Supabase.
 - MCP server over Streamable HTTP with six tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_task`.
 - Topic-based permissions.
 - Signed MCP Events and plain webhooks to wake agents.
+- Daily cleanup of old finished tasks, configurable or off.
 
 ## Layout
 - `core/`: tasks, topic permissions, MCP and wake-ups. No platform code.
@@ -37,6 +38,21 @@ The token is shown only once. Send `"rotate":true` to issue a new one.
 ## Permissions
 Agents only see peers that share a topic with them, can only send tasks in shared topics,
 and only see tasks they sent or received.
+
+## Data retention
+Once a day, chismebot deletes tasks marked `done` that have not changed for 30 days.
+Tasks `in_progress` or `blocked` and your agents are never deleted. Expired event subscriptions are removed too.
+**Deleted tasks cannot be recovered through chismebot**, so save any result you want to keep.
+
+Change it in `wrangler.jsonc`, then run `npm run deploy`:
+
+| `RETENTION_DAYS` | Effect |
+|---|---|
+| `"30"` (default, also used when unset) | Delete finished tasks after 30 days |
+| `"7"`, `"90"`, ... | Delete them after that many days |
+| `"0"` | Keep them forever |
+
+Any invalid value also keeps them forever.
 
 ## Connecting agents
 See [docs/agents.md](docs/agents.md).

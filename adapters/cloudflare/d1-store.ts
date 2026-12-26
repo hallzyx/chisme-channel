@@ -39,6 +39,10 @@ export class D1Store implements Store {
       s.id, s.agent, s.event, s.url, s.secret, s.expiresAt).run();
   }
   async deleteSubscription(id: string, name: string) { await this.q("DELETE FROM subscriptions WHERE id = ? AND agent = ?", id, name).run(); }
+  async purge(doneBefore: string | null, now: string) {
+    await this.q("DELETE FROM subscriptions WHERE expires_at <= ?", now).run();
+    if (doneBefore) await this.q("DELETE FROM tasks WHERE status = 'done' AND updated_at < ?", doneBefore).run();
+  }
   async listSubscriptions(name: string, event: string, now: string) {
     const { results } = await this.q("SELECT * FROM subscriptions WHERE agent = ? AND event = ? AND expires_at > ?", name, event, now).all<any>();
     return results.map((r) => ({ id: r.id, agent: r.agent, event: r.event, url: r.url, secret: r.secret, expiresAt: r.expires_at }));

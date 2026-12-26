@@ -2,5 +2,9 @@
   "name": "chismebot",
   "main": "adapters/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
+  // Days to keep finished tasks. "0" keeps them forever.
+  "vars": { "RETENTION_DAYS": "30" },
+  // Cleanup runs once a day (08:00 UTC).
+  "triggers": { "crons": ["0 8 * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "chismebot", "database_id": "REPLACE_WITH_YOUR_D1_ID" }]
 }
