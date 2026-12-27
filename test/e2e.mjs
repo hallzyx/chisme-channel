@@ -45,7 +45,7 @@ const listed = await (await fetch(HUB + "/admin/agents", { headers: { authorizat
 const mine = listed.agents.find((a) => a.name === dot);
 assert.deepEqual(Object.keys(mine).sort(), ["name", "role", "topics"]);
 assert.equal((await rpc(dotT, "initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
-assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 7);
+assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 8);
 assert.deepEqual((await call(dotT, "list_agents")).structuredContent.agents.map((a) => a.name), [grok]);
 
 const sub = await rpc(dotT, "events/subscribe", { name: "task.updated", arguments: {}, cursor: null, delivery: { mode: "webhook", url: callback, secret: "whsec_" + key.toString("base64") } });
@@ -89,6 +89,14 @@ assert.equal((await call(outT, "get_task", { id: withImg.id })).isError, true);
 const copied = (await call(grokT, "add_image_from_url", { url: seen.structuredContent.task.attachments[0].url })).structuredContent.attachment;
 await call(grokT, "update_task", { id: withImg.id, status: "done", result: "here", attachments: [copied.id] });
 assert.equal((await call(dotT, "get_task", { id: withImg.id })).structuredContent.task.attachments.length, 3);
+
+// Upload links: upload only, in the agent's name, no other access.
+const link = (await call(dotT, "create_upload_link")).structuredContent;
+const sent = await (await fetch(link.url + "?name=a.png", { method: "POST", body: png.subarray(0, 100) })).json();
+assert.equal((await post(link.url.replace(HUB, "").replace("/upload/", "/mcp/"), null, {})).status, 401);
+assert.equal((await call(grokT, "add_task", { ...args, to: dot, attachments: [sent.id] })).isError, true);
+assert.ok((await call(dotT, "add_task", { ...args, attachments: [sent.id] })).structuredContent.task);
+assert.equal((await fetch(HUB + "/upload/up_bad", { method: "POST", body: png })).status, 401);
 
 // Removing a topic removes access to its tasks.
 await agent(grok, ["nothing"]);

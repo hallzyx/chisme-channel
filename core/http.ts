@@ -65,7 +65,9 @@ export async function handle(req: Request, ctx: Ctx, adminToken: string | undefi
       const key = bearer ?? up[1];
       if (!key) return json({ error: "unauthorized" }, 401);
       const isOwner = !!adminToken && adminToken.length >= MIN_ADMIN_TOKEN && (await sha256(key)) === (await sha256(adminToken));
-      const who = isOwner ? OWNER : (await ctx.store.getAgentByTokenHash(await sha256(key)))?.name;
+      const who = isOwner ? OWNER
+        : key.startsWith("up_") ? await ctx.store.getUploadLinkAgent(await sha256(key), new Date().toISOString())
+        : (await ctx.store.getAgentByTokenHash(await sha256(key)))?.name;
       if (!who) return json({ error: "unauthorized" }, 401);
       return json(await saveImage(ctx, who, new URL(req.url).searchParams.get("name") ?? "", await readLimited(req)));
     }

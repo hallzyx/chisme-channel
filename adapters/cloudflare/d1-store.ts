@@ -57,6 +57,10 @@ export class D1Store implements Store {
       await this.q(`DELETE FROM attachments WHERE id IN (${part.map(() => "?").join(",")})`, ...part).run();
     }
   }
+  async saveUploadLink(hash: string, name: string, expiresAt: string) { await this.q("INSERT INTO upload_links VALUES (?,?,?)", hash, name, expiresAt).run(); }
+  async getUploadLinkAgent(hash: string, now: string) {
+    return (await this.q("SELECT agent FROM upload_links WHERE hash = ? AND expires_at > ?", hash, now).first<{ agent: string }>())?.agent ?? null;
+  }
   async saveSubscription(s: Subscription) {
     await this.q("INSERT INTO subscriptions VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET secret=excluded.secret, expires_at=excluded.expires_at",
       s.id, s.agent, s.event, s.url, s.secret, s.expiresAt).run();
@@ -64,6 +68,7 @@ export class D1Store implements Store {
   async deleteSubscription(id: string, name: string) { await this.q("DELETE FROM subscriptions WHERE id = ? AND agent = ?", id, name).run(); }
   async purge(doneBefore: string | null, now: string) {
     await this.q("DELETE FROM subscriptions WHERE expires_at <= ?", now).run();
+    await this.q("DELETE FROM upload_links WHERE expires_at <= ?", now).run();
     if (doneBefore) await this.q("DELETE FROM tasks WHERE status = 'done' AND updated_at < ? AND id NOT IN (SELECT task_id FROM attachments WHERE task_id IS NOT NULL)", doneBefore).run();
   }
   async listSubscriptions(name: string, event: string, now: string) {

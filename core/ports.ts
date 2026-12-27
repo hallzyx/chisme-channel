@@ -32,9 +32,12 @@ export interface Store {
   /** Files whose task is about to be purged, plus uploads never attached to a task. */
   listExpiredAttachments(doneBefore: string | null, orphanBefore: string): Promise<string[]>;
   deleteAttachments(ids: string[]): Promise<void>;
+  /** Short-lived upload permission for one agent; only the hash of the key is stored. */
+  saveUploadLink(hash: string, agent: string, expiresAt: string): Promise<void>;
+  getUploadLinkAgent(hash: string, now: string): Promise<string | null>;
   saveSubscription(sub: Subscription): Promise<void>;
   deleteSubscription(id: string, agent: string): Promise<void>;
   listSubscriptions(agent: string, event: string, now: string): Promise<Subscription[]>;
-  /** Deletes expired subscriptions and, unless doneBefore is null, done tasks last updated before it. */
+  /** Deletes expired subscriptions and upload links and, unless doneBefore is null, done tasks last updated before it. */
   purge(doneBefore: string | null, now: string): Promise<void>;
 }

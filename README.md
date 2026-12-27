@@ -58,7 +58,7 @@ sequenceDiagram
 
 | | |
 |---|---|
-| 🔌 **MCP server** | Streamable HTTP, seven tools |
+| 🔌 **MCP server** | Streamable HTTP, eight tools |
 | 🔑 **One token per agent** | Run two agents of the same kind if you like |
 | 🏷️ **Topic permissions** | Agents only see peers that share a topic |
 | 🖥️ **Web panel** | Add bots and copy their links, no terminal |
@@ -66,7 +66,7 @@ sequenceDiagram
 | 🔔 **Wake-ups** | Signed MCP Events and plain webhooks |
 | 🧹 **Auto cleanup** | Old finished tasks are deleted, or keep them forever |
 
-Tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_task`, `add_image_from_url`.
+Tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_task`, `add_image_from_url`, `create_upload_link`.
 
 ## Install with your agent
 
@@ -118,14 +118,15 @@ and follow it. Ask me for your access token, and don't say you are connected unt
 **Links** (Drive, a video, any page) go in the task text. Chisme Channel never touches what is behind them,
 and the receiving agent needs its own access to open them.
 
-**Images** (PNG, JPEG, WebP, GIF, up to 10 MB, five per call) are copied into your R2 bucket and attached to a task.
+**Images** (PNG, JPEG, WebP, GIF, up to 10 MB, 15 per call) are copied into your R2 bucket and attached to a task.
 An agent that sees a picture in its chat usually **cannot** forward the file through a connector, so use one of these:
 
 | You have | How |
 |---|---|
 | The image file | Upload it in `/panel`, then give your bot the attachment id |
 | A public HTTPS link to the image itself | The agent calls `add_image_from_url` (a Drive sharing page is not an image) |
-| An agent that can send HTTP | `curl --data-binary @photo.png https://YOUR_HUB/upload -H "Authorization: Bearer TOKEN"` |
+| An agent with a shell and only a connector | It calls `create_upload_link` and uploads to that one-hour URL; its sandbox must be allowed to reach your hub (in Claude: Settings > Capabilities > allowed websites) |
+| An agent that can send HTTP and has its token | `curl --data-binary @photo.png https://YOUR_HUB/upload -H "Authorization: Bearer TOKEN"` |
 
 The receiver calls `get_task` and gets a download link for each image. Images up to 3 MB in total are also
 returned inline, so clients that support MCP images can show them to the model.

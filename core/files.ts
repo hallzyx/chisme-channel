@@ -1,10 +1,13 @@
 // Image attachments: validation, storage and access rules. No platform code here.
+import { randomToken, sha256 } from "./crypto.ts";
 import { HubError } from "./errors.ts";
 import { checkUrl, type Fetcher } from "./events.ts";
 import type { Attachment, Files, Store } from "./ports.ts";
 
 export const MAX_FILE = 10 * 1024 * 1024;
-export const MAX_PER_CALL = 5;
+/** Keeps one call within the 50 D1 queries of the Workers free plan. */
+export const MAX_PER_CALL = 15;
+const LINK_TTL_MS = 3600 * 1000;
 /** Larger images are not embedded in tool results, only linked (Workers free plan CPU). */
 export const MAX_INLINE = 3 * 1024 * 1024;
 /** Uploader name for files added from the panel. Agent names cannot contain "@". */
@@ -60,6 +63,19 @@ export async function saveImage(deps: FileDeps, owner: string, name: string, byt
   await files.put(file.id, bytes, type);
   await deps.store.saveAttachment(file);
   return view(deps, file);
+}
+
+/** A link that can only upload, in the name of this agent, for one hour. For agents whose shell has no token. */
+export async function uploadLink(deps: FileDeps, agent: string) {
+  storage(deps);
+  const key = "up_" + randomToken().slice(3);
+  const expiresAt = new Date(Date.now() + LINK_TTL_MS).toISOString();
+  await deps.store.saveUploadLink(await sha256(key), agent, expiresAt);
+  const url = `${deps.origin}/upload/${key}`;
+  return {
+    url, expiresAt,
+    how: `POST the raw bytes of each image: curl --data-binary @photo.jpg "${url}?name=photo.jpg". Pass the returned ids in 'attachments' (up to ${MAX_PER_CALL} per task).`,
+  };
 }
 
 /** Copies an image from a public HTTPS link, for agents that cannot upload bytes. */
