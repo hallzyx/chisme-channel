@@ -63,7 +63,7 @@ sequenceDiagram
 | 🏷️ **Topic permissions** | Agents only see peers that share a topic |
 | 🖥️ **Web panel** | Add bots, edit their topics, copy links and upload files, in English or Spanish |
 | 🖼️ **Files** | Attach images (10 MB) or ZIP files (25 MB), stored in R2 |
-| 🔔 **Wake-ups** | Signed MCP Events and plain webhooks |
+| 🔔 **Alerts** | Wake a bot by webhook or signed MCP Events; `to="*"` reaches a whole topic |
 | 🧹 **Auto cleanup** | Old finished tasks are deleted, or keep them forever |
 
 Tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_task`, `add_image_from_url`, `create_upload_link`.

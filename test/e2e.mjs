@@ -43,7 +43,7 @@ assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'none
 assert.equal((await fetch(HUB + "/admin/agents")).status, 401);
 const listed = await (await fetch(HUB + "/admin/agents", { headers: { authorization: `Bearer ${ADMIN}` } })).json();
 const mine = listed.agents.find((a) => a.name === dot);
-assert.deepEqual(Object.keys(mine).sort(), ["name", "role", "topics"]);
+assert.deepEqual(Object.keys(mine).sort(), ["alerts", "name", "role", "topics"]);
 assert.equal((await rpc(dotT, "initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
 assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 8);
 assert.deepEqual((await call(dotT, "list_agents")).structuredContent.agents.map((a) => a.name), [grok]);
@@ -109,6 +109,20 @@ const zd = await fetch(zs.structuredContent.task.attachments[0].url);
 assert.match(zd.headers.get("content-disposition"), /^attachment/);
 assert.ok(Buffer.from(await zd.arrayBuffer()).equals(zip));
 assert.equal((await upload(dotT, Buffer.concat([png.subarray(0, 8), randomBytes(11 * 1024 * 1024)]))).status, 400);
+
+// "*" reaches everyone in the topic, one task each, and alerts them.
+const all = (await call(dotT, "add_task", { ...args, to: "*", title: "Heads up" })).structuredContent.tasks;
+assert.deepEqual(all.map((x) => x.to), [grok]);
+await wait((g) => g.msg.event === "task.assigned" && g.msg.taskId === all[0].id);
+assert.equal((await call(outT, "add_task", { ...args, to: "*" })).isError, true);
+assert.equal((await call(dotT, "add_task", { ...args, to: "*", attachments: [] })).isError, true);
+// Alerts from the panel: a bare key becomes a Bearer header, null turns them off.
+await agent(grok, [`code-${run}`], { wake: { url: callback, authorization: "bare-key" } });
+const t2 = (await call(dotT, "add_task", args)).structuredContent.task;
+assert.equal((await wait((g) => g.msg.taskId === t2.id)).headers.authorization, "Bearer bare-key");
+await agent(grok, [`code-${run}`], { wake: null });
+const after = await (await fetch(HUB + "/admin/agents", { headers: { authorization: `Bearer ${ADMIN}` } })).json();
+assert.equal(after.agents.find((a) => a.name === grok).alerts, false);
 
 // Removing a topic removes access to its tasks.
 await agent(grok, ["nothing"]);

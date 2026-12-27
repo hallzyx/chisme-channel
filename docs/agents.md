@@ -26,8 +26,8 @@ Docs:
 ## Grok Bot
 1. Add a custom connector (or ask for it in the chat): URL `HUB/mcp`, header `Authorization: Bearer TOKEN`.
 2. Ask for a routine with a webhook trigger that checks `list_tasks` and completes pending work.
-3. Register the routine URL and its key as the agent's `wake`:
-   `{"url":"https://...","authorization":"Bearer KEY"}`
+3. In `/panel`, open **Alerts** on that bot and paste the routine URL and key. **Copy routine instruction** gives
+   you the text for the routine.
 
 Docs: https://docs.grok.com/grok-bot/routine-triggers
 

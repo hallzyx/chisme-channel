@@ -19,6 +19,20 @@ export async function peers(store: Store, me: Agent) {
     .filter((a) => a.sharedTopics.length > 0);
 }
 
+/** Most bots one "*" message reaches, to stay within the Workers free plan per request. */
+export const MAX_BROADCAST = 8;
+
+/** Everyone else in a topic. Each one gets their own task, so results stay private between the two. */
+export async function broadcastTask(store: Store, me: Agent, args: Record<string, unknown>): Promise<Task[]> {
+  const topic = text(args.topic, "topic", 64);
+  const to = me.topics.includes(topic) ? (await peers(store, me)).filter((a) => a.sharedTopics.includes(topic)) : [];
+  if (!to.length) throw new HubError(`No one else is in '${topic}'`);
+  if (to.length > MAX_BROADCAST) throw new HubError(`'*' reaches at most ${MAX_BROADCAST} agents`);
+  const tasks: Task[] = [];
+  for (const other of to) tasks.push(await addTask(store, me, { ...args, to: other.name }));
+  return tasks;
+}
+
 export async function addTask(store: Store, me: Agent, args: Record<string, unknown>): Promise<Task> {
   const to = text(args.to, "to", 64);
   const topic = text(args.topic, "topic", 64);

@@ -29,7 +29,9 @@ async function saveAgent(ctx: Ctx, input: any) {
   const token = !old || input.rotate ? randomToken() : undefined;
   let wake = old?.wake ?? null;
   if (input.wake !== undefined) {
-    wake = input.wake && { url: checkUrl(input.wake.url, ctx.allowInsecureCallbacks), authorization: input.wake.authorization };
+    // A bare key is sent as a Bearer token; a full "Bearer x" header is kept as is.
+    const key = input.wake && input.wake.authorization ? text(input.wake.authorization, "wake.authorization", 2000).trim() : "";
+    wake = input.wake ? { url: checkUrl(input.wake.url, ctx.allowInsecureCallbacks), authorization: key && !/\s/.test(key) ? `Bearer ${key}` : key || undefined } : null;
   }
   await ctx.store.saveAgent({ name, role: text(input.role, "role", 200), topics: input.topics, wake, tokenHash: token ? await sha256(token) : old!.tokenHash });
   return { name, token };
@@ -46,7 +48,7 @@ export async function handle(req: Request, ctx: Ctx, adminToken: string | undefi
     if (pathname === "/admin/agents" && (req.method === "GET" || req.method === "POST")) {
       if (!adminToken || adminToken.length < MIN_ADMIN_TOKEN || !bearer || (await sha256(bearer)) !== (await sha256(adminToken))) return json({ error: "unauthorized" }, 401);
       // Never send token hashes or wake keys back.
-      if (req.method === "GET") return json({ agents: (await ctx.store.listAgents()).map(({ name, role, topics }) => ({ name, role, topics })) });
+      if (req.method === "GET") return json({ agents: (await ctx.store.listAgents()).map(({ name, role, topics, wake }) => ({ name, role, topics, alerts: !!wake })) });
       return json(await saveAgent(ctx, await body(req)));
     }
 

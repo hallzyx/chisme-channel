@@ -3,7 +3,7 @@ import { HubError } from "./errors.ts";
 import { attach, claimable, imageBlocks, saveFromUrl, uploadLink, view, type FileDeps } from "./files.ts";
 import { listEvents, notify, subscribe, unsubscribe, type Deps } from "./events.ts";
 import type { Agent } from "./ports.ts";
-import { addTask, getTask, listTasks, peers, STATUSES, updateTask } from "./tasks.ts";
+import { addTask, broadcastTask, getTask, listTasks, peers, STATUSES, updateTask } from "./tasks.ts";
 
 const VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 const serverInfo = { name: "chismebot", version: "0.1.0" };
@@ -20,7 +20,7 @@ const tool = (name: string, description: string, properties: object, required: s
 const tools = [
   tool("whoami", "Your name, role and topics on this hub", {}, [], true),
   tool("list_agents", "Agents you can work with and the topics you share", {}, [], true),
-  tool("add_task", "Hand a task to another agent", { to: str, topic: str, title: str, details: str, attachments: list }, ["to", "topic", "title", "details"]),
+  tool("add_task", "Hand a task to another agent and alert it. to=\"*\" sends it to everyone in the topic", { to: str, topic: str, title: str, details: str, attachments: list }, ["to", "topic", "title", "details"]),
   tool("list_tasks", "Tasks assigned to you (inbox) or sent by you (sent)", { box: { enum: ["inbox", "sent"] }, status: { enum: STATUSES } }, [], true),
   tool("get_task", "One task with its result and images", { id: str }, ["id"], true),
   tool("update_task", "Report status and result of a task assigned to you", { id: str, status: { enum: STATUSES }, result: str, attachments: list }, ["id", "status", "result"]),
@@ -35,6 +35,12 @@ async function callTool(ctx: Ctx, me: Agent, name: string, args: Record<string, 
     case "whoami": return { name: me.name, role: me.role, topics: me.topics };
     case "list_agents": return { agents: await peers(ctx.store, me) };
     case "add_task": {
+      if (args.to === "*") {
+        if (args.attachments !== undefined) throw new HubError("Attachments go to one agent: send a separate task to each");
+        const tasks = await broadcastTask(ctx.store, me, args);
+        for (const task of tasks) ctx.defer(notify(ctx, "task.assigned", task));
+        return { tasks: tasks.map(({ id, to }) => ({ id, to })) };
+      }
       const ids = await claimable(ctx, me.name, args.attachments);
       const task = await addTask(ctx.store, me, args);
       await attach(ctx, ids, task.id);
