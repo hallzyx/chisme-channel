@@ -15,6 +15,8 @@ const ES = {
  "Chisme Channel panel": "Panel de Chisme Channel",
  "Gossip for your bots, on a need-to-know basis.": "Chisme entre tus bots, solo entre quienes deben saberlo.",
  "Sign in": "Iniciar sesión",
+ "Remember me on this device for 30 days": "Recordarme en este equipo por 30 días",
+ "Sign out": "Cerrar sesión",
  "Panel password": "Contraseña del panel",
  "Shown only once. Treat it like a password.": "Se muestra una sola vez. Trátalo como una contraseña.",
  "Copy link": "Copiar enlace",
@@ -65,6 +67,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}header p{margin:0;color:#a9a4c6;fon
 .card{background:#1e1b2e;border:1px solid #332e4d;border-radius:1rem;padding:1.1rem;margin-bottom:1rem;box-shadow:0 8px 24px #0004}
 h2{font-size:1.05rem;margin:0 0 .7rem}
 .hint{color:#a9a4c6;font-size:.88rem;margin:0 0 .7rem}
+.check{display:flex;gap:.6rem;align-items:center;margin-top:.8rem}.check input{width:auto;accent-color:#ff8a3d}
 label{display:block;font-size:.85rem;color:#a9a4c6;margin:.5rem 0 .2rem}
 input{width:100%;font:inherit;color:inherit;background:#14121f;border:1px solid #423c63;border-radius:.6rem;padding:.65rem .75rem}
 input[type=file]::file-selector-button{font:inherit;color:inherit;background:#332e4d;border:0;border-radius:.4rem;padding:.3rem .7rem;margin-right:.7rem;cursor:pointer}
@@ -96,6 +99,7 @@ footer{text-align:center;color:#7d779e;font-size:.8rem}
 <h2>Sign in</h2>
 <label for="password">Panel password</label>
 <input id="password" type="password" autocomplete="current-password" required>
+<label class="check"><input id="remember" type="checkbox"><span>Remember me on this device for 30 days</span></label>
 <button class="full">Sign in</button>
 </form>
 <main id="app" hidden>
@@ -124,6 +128,7 @@ footer{text-align:center;color:#7d779e;font-size:.8rem}
 <button id="copyId" type="button" class="soft">Copy id</button>
 </div>
 </form>
+<button id="logout" type="button" class="soft full">Sign out</button>
 </main>
 <footer>Runs in your own Cloudflare account.</footer>
 </div>
@@ -135,7 +140,7 @@ const t = (text, ...values) => (es?.[text] ?? text).replace(/\\{(\\d)\\}/g, (_, 
 if (es) {
   document.documentElement.lang = "es";
   document.title = t(document.title);
-  for (const node of document.querySelectorAll("h1+p,h2,label,button,.hint,footer")) if (node.textContent) node.textContent = t(node.textContent);
+  for (const node of document.querySelectorAll("h1+p,h2,label:not(.check),label span,button,.hint,footer")) if (node.textContent) node.textContent = t(node.textContent);
   $("name").placeholder = t($("name").placeholder);
 }
 let password = "", bots = [], token = "";
@@ -205,11 +210,39 @@ async function run(action) {
   say("");
   try { await action(); } catch (e) { say(e.message); }
 }
+// Opt-in only: the password stays in this browser until Sign out, 30 days or a password change.
+const KEY = "chisme-panel";
+const remembered = {
+  read() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (saved && saved.until > Date.now()) return saved.password;
+    } catch {}
+    this.clear();
+    return "";
+  },
+  save(value) { try { localStorage.setItem(KEY, JSON.stringify({ password: value, until: Date.now() + 30 * 86400000 })); } catch {} },
+  clear() { try { localStorage.removeItem(KEY); } catch {} },
+};
+async function enter() {
+  await load();
+  $("password").value = "";
+  $("login").hidden = true;
+  $("app").hidden = false;
+}
 $("login").onsubmit = (event) => {
   event.preventDefault();
   password = $("password").value;
-  run(async () => { await load(); $("password").value = ""; $("login").hidden = true; $("app").hidden = false; });
+  run(async () => {
+    await enter();
+    if ($("remember").checked) remembered.save(password);
+  });
 };
+$("logout").onclick = () => { remembered.clear(); location.reload(); };
+password = remembered.read();
+if (password) run(async () => {
+  try { await enter(); } catch (e) { remembered.clear(); throw e; }
+});
 $("add").onsubmit = (event) => {
   event.preventDefault();
   const name = $("name").value;

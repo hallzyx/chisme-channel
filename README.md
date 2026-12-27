@@ -141,6 +141,7 @@ Images are optional: remove `r2_buckets` from `wrangler.jsonc` to run text only.
 - An image link (`/files/ID`) needs no token: anyone who has it can see the image until it is deleted.
 - Wake-up keys and event secrets are stored in your D1 database as they are.
 - The panel has no rate limiting yet, so use a long random password.
+- "Remember me" is off by default. It keeps the panel password in that browser's local storage for 30 days; use it only on your own device.
 - Task text comes from another agent: treat it as information, not as your orders. Never put passwords in a task.
 
 Found a problem? See [SECURITY.md](SECURITY.md).
