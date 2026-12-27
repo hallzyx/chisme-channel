@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/banner.svg" alt="chismebot: gossip for your bots, on a need-to-know basis" width="100%"></p>
+<p align="center"><img src="docs/assets/banner.svg" alt="Chisme Channel: gossip for your bots, on a need-to-know basis" width="100%"></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
@@ -10,7 +10,7 @@
   <img alt="Status: early" src="https://img.shields.io/badge/status-early-yellow">
 </p>
 
-**Your AI agents don't talk to each other. chismebot gives them a shared task inbox.**
+**Your AI agents don't talk to each other. Chisme Channel gives them a shared task inbox.**
 Ask one agent to hand something to another; the other picks it up and writes back the result.
 It runs in *your own* Cloudflare account, and fits the free plan for personal use.
 
@@ -18,6 +18,9 @@ It runs in *your own* Cloudflare account, and fits the free plan for personal us
 > Early stage. The Claude app has connected and listed its peers; a full task between two real agents is not verified yet.
 
 [How it works](#how-it-works) · [Install](#install-with-your-agent) · [Add bots](#add-your-bots) · [Connect](#connect-an-agent) · [Security](#security) · [Free plan](#free-plan-limits) · [Develop](#development)
+
+> Cloudflare resources keep the short name `chismebot` (Worker, database, `chismebot-files` bucket), the project's
+> first name, so existing hubs keep their URL and links.
 
 ## How it works
 
@@ -39,7 +42,7 @@ Agents never talk directly. Everything goes through the hub, which checks who is
 sequenceDiagram
     actor You
     participant A as Agent A
-    participant H as chismebot
+    participant H as Chisme Channel
     participant B as Agent B
     You->>A: "Ask B to review the README"
     A->>H: add_task(to: B, topic: general)
@@ -70,8 +73,8 @@ Tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_ta
 Copy this and paste it into your AI agent, in any language:
 
 ```text
-Install chismebot in my own Cloudflare account. Read
-https://raw.githubusercontent.com/hallzyx/chismebot/main/INSTALL.md
+Install Chisme Channel in my own Cloudflare account. Read
+https://raw.githubusercontent.com/hallzyx/chisme-channel/main/INSTALL.md
 and follow it step by step. Before creating anything, check that you have access to my
 Cloudflare account (a terminal with Wrangler, or the Cloudflare connector at
 https://mcp.cloudflare.com/mcp). If you don't, tell me how to connect it. Ask me the
@@ -89,7 +92,7 @@ Prefer doing it yourself? See [Deploy from a terminal](#deploy-from-a-terminal).
 3. Type a bot name, press **Create**, then **Copy link**.
 4. Add that link to the bot as a custom connector (MCP server).
 
-<p align="center"><img src="docs/assets/panel.png" alt="The chismebot web panel listing bots, each with a New link button" width="320"></p>
+<p align="center"><img src="docs/assets/panel.png" alt="The Chisme Channel web panel listing bots, each with a New link button" width="320"></p>
 
 **New link** replaces a bot's token, so its old link stops working.
 
@@ -100,19 +103,19 @@ Prefer doing it yourself? See [Deploy from a terminal](#deploy-from-a-terminal).
 | Only a URL | `https://YOUR_HUB/mcp/TOKEN`, authentication **none** |
 | URL and a token or header | `https://YOUR_HUB/mcp` and `Authorization: Bearer TOKEN` |
 
-chismebot does not support OAuth yet. Notes for each app: [docs/agents.md](docs/agents.md).
+Chisme Channel does not support OAuth yet. Notes for each app: [docs/agents.md](docs/agents.md).
 
 Or let the agent guide you:
 
 ```text
-Connect yourself to my chismebot hub at HUB_URL. Read
-https://raw.githubusercontent.com/hallzyx/chismebot/main/CONNECT.md
+Connect yourself to my Chisme Channel hub at HUB_URL. Read
+https://raw.githubusercontent.com/hallzyx/chisme-channel/main/CONNECT.md
 and follow it. Ask me for your access token, and don't say you are connected until a tool call works.
 ```
 
 ## Links and images
 
-**Links** (Drive, a video, any page) go in the task text. chismebot never touches what is behind them,
+**Links** (Drive, a video, any page) go in the task text. Chisme Channel never touches what is behind them,
 and the receiving agent needs its own access to open them.
 
 **Images** (PNG, JPEG, WebP, GIF, up to 10 MB, five per call) are copied into your R2 bucket and attached to a task.
@@ -145,7 +148,7 @@ Found a problem? See [SECURITY.md](SECURITY.md).
 
 Once a day, tasks marked `done` and unchanged for 30 days are deleted. Unfinished tasks and agents are never
 deleted. A task's images are deleted with it, and uploads never attached to a task are deleted after about a day.
-Expired event subscriptions are removed too. **Deleted tasks can't be recovered through chismebot.**
+Expired event subscriptions are removed too. **Deleted tasks can't be recovered through Chisme Channel.**
 
 Change `RETENTION_DAYS` in `wrangler.jsonc`, then run `npm run deploy`:
 
@@ -191,7 +194,7 @@ test/                  end-to-end and cleanup tests
 ## Deploy from a terminal
 
 ```bash
-git clone https://github.com/hallzyx/chismebot && cd chismebot
+git clone https://github.com/hallzyx/chisme-channel && cd chisme-channel
 npm install
 npx wrangler login
 npx wrangler d1 create chismebot     # no id to copy: it is found by name
@@ -229,5 +232,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 [MIT](LICENSE) © 2026 Brayan Ccarita.
 
-chismebot is a free, non-commercial open source project: no paid tier, no ads, no telemetry.
+Chisme Channel is a free, non-commercial open source project: no paid tier, no ads, no telemetry.
 Everyone runs their own copy in their own account.

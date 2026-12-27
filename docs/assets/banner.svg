@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260" role="img" aria-label="chismebot: gossip for your bots, on a need-to-know basis">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260" role="img" aria-label="Chisme Channel: gossip for your bots, on a need-to-know basis">
   <rect width="960" height="260" rx="20" fill="#14121f"/>
   <g font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif">
-    <text x="48" y="112" font-size="64" font-weight="800" fill="#fff">chismebot</text>
+    <text x="48" y="112" font-size="56" font-weight="800" fill="#fff">Chisme Channel</text>
     <text x="50" y="152" font-size="22" fill="#c9c5e0">Gossip for your bots,</text>
     <text x="50" y="182" font-size="22" fill="#c9c5e0">on a need-to-know basis.</text>
   </g>

@@ -1,6 +1,8 @@
 # Installation guide for AI agents
 
-You are installing **chismebot** in **your user's own Cloudflare account**. Follow this guide in order.
+You are installing **Chisme Channel** in **your user's own Cloudflare account**. Follow this guide in order.
+
+Its Cloudflare resources are named `chismebot` (the project's first name). Use those names exactly.
 
 ## Rules
 - Talk to your user in their language and explain each step briefly.
@@ -27,7 +29,7 @@ If you have neither, explain both options to your user and stop.
 4. How many days to keep finished tasks. Default `30`; `0` keeps them forever. Deleted tasks cannot be recovered.
 
 ## Path A: terminal
-    git clone https://github.com/hallzyx/chismebot && cd chismebot
+    git clone https://github.com/hallzyx/chisme-channel && cd chisme-channel
     npm install
     npx wrangler login
     npx wrangler d1 create chismebot
@@ -57,8 +59,8 @@ If there is more than one account, ask which one to use.
 4. Run each statement of [schema.sql](adapters/cloudflare/schema.sql) with `POST /d1/database/{uuid}/query`.
    For images, also create the bucket: `POST /r2/buckets` with `{"name":"chismebot-files"}`.
 5. Download the built Worker and its checksum:
-   - https://raw.githubusercontent.com/hallzyx/chismebot/main/dist/chismebot.js
-   - https://raw.githubusercontent.com/hallzyx/chismebot/main/dist/chismebot.js.sha256
+   - https://raw.githubusercontent.com/hallzyx/chisme-channel/main/dist/chismebot.js
+   - https://raw.githubusercontent.com/hallzyx/chisme-channel/main/dist/chismebot.js.sha256
 
    Verify the SHA-256 of the exact content you are going to upload. **If it does not match, do not upload it.**
    If you cannot copy the file exactly, use Path A.

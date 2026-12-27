@@ -2,7 +2,7 @@
 // Bot names are only ever written with textContent, never as HTML.
 const PAGE = `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>chismebot panel</title>
+<title>Chisme Channel panel</title>
 <style>
 body{font:16px system-ui,sans-serif;max-width:30rem;margin:2rem auto;padding:0 1rem}
 input,button{font:inherit;padding:.6rem;margin:.25rem 0;box-sizing:border-box;width:100%}
@@ -10,7 +10,7 @@ li{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
 li button{width:auto}ul{padding:0}[hidden]{display:none!important}
 #link,#imageId{word-break:break-all;border:1px solid;padding:.75rem}
 </style>
-<h1>chismebot</h1>
+<h1>Chisme Channel</h1>
 <p id="msg" role="status"></p>
 <form id="login">
 <input id="password" type="password" placeholder="Panel password" autocomplete="current-password" required>
