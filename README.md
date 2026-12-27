@@ -21,6 +21,15 @@ questions in the guide, and never overwrite or delete anything without my permis
 
 You need a free Cloudflare account and an agent that has a terminal or can use the Cloudflare connector.
 
+## Connect an agent
+Once the hub is installed, paste this into each agent, with your hub URL. It will ask for its token.
+
+```text
+Connect yourself to my chismebot hub at HUB_URL. Read
+https://raw.githubusercontent.com/hallzyx/chismebot/main/CONNECT.md
+and follow it. Ask me for your access token, and don't say you are connected until a tool call works.
+```
+
 ## Features
 - MCP server over Streamable HTTP with six tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_task`.
 - Topic-based permissions.
@@ -69,7 +78,7 @@ Change it in `wrangler.jsonc`, then run `npm run deploy`:
 Any invalid value also keeps them forever.
 
 ## Connecting agents
-See [docs/agents.md](docs/agents.md).
+Step-by-step notes per app: [docs/agents.md](docs/agents.md).
 
 ## License
 [MIT](LICENSE)
