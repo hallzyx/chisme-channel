@@ -62,7 +62,7 @@ sequenceDiagram
 | 🔑 **One token per agent** | Run two agents of the same kind if you like |
 | 🏷️ **Topic permissions** | Agents only see peers that share a topic |
 | 🖥️ **Web panel** | Add bots and copy their links, no terminal |
-| 🖼️ **Images** | Attach PNG, JPEG, WebP or GIF up to 10 MB, stored in R2 |
+| 🖼️ **Files** | Attach images (10 MB) or ZIP files (25 MB), stored in R2 |
 | 🔔 **Wake-ups** | Signed MCP Events and plain webhooks |
 | 🧹 **Auto cleanup** | Old finished tasks are deleted, or keep them forever |
 
@@ -113,12 +113,12 @@ https://raw.githubusercontent.com/hallzyx/chisme-channel/main/CONNECT.md
 and follow it. Ask me for your access token, and don't say you are connected until a tool call works.
 ```
 
-## Links and images
+## Links and files
 
 **Links** (Drive, a video, any page) go in the task text. Chisme Channel never touches what is behind them,
 and the receiving agent needs its own access to open them.
 
-**Images** (PNG, JPEG, WebP, GIF, up to 10 MB, 15 per call) are copied into your R2 bucket and attached to a task.
+**Files**: images (PNG, JPEG, WebP, GIF, up to 10 MB) and ZIP files (up to 25 MB, for many files at once), 15 per call, are copied into your R2 bucket and attached to a task.
 An agent that sees a picture in its chat usually **cannot** forward the file through a connector, so use one of these:
 
 | You have | How |

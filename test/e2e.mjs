@@ -72,7 +72,7 @@ const png = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), randomBytes(2
 const upload = (key, data) => fetch(HUB + "/upload?name=cat.png", { method: "POST", headers: { authorization: `Bearer ${key}` }, body: data });
 assert.equal((await upload("bad", png)).status, 401);
 assert.equal((await upload(dotT, Buffer.from("<svg/>"))).status, 400);
-assert.equal((await upload(dotT, Buffer.concat([png, randomBytes(9 * 1024 * 1024)]))).status, 400);
+assert.equal((await upload(dotT, Buffer.concat([png, randomBytes(24 * 1024 * 1024)]))).status, 400);
 const mineImg = await (await upload(dotT, png)).json();
 const ownerImg = await (await upload(ADMIN, png.subarray(0, 100))).json();
 assert.equal((await call(grokT, "add_task", { ...args, to: dot, attachments: [mineImg.id] })).isError, true);
@@ -97,6 +97,18 @@ assert.equal((await post(link.url.replace(HUB, "").replace("/upload/", "/mcp/"),
 assert.equal((await call(grokT, "add_task", { ...args, to: dot, attachments: [sent.id] })).isError, true);
 assert.ok((await call(dotT, "add_task", { ...args, attachments: [sent.id] })).structuredContent.task);
 assert.equal((await fetch(HUB + "/upload/up_bad", { method: "POST", body: png })).status, 401);
+
+// ZIP files are stored and downloaded as attachments, never shown inline.
+const zip = Buffer.concat([Buffer.from("504b0304", "hex"), randomBytes(12 * 1024 * 1024)]);
+const z = await (await upload(dotT, zip)).json();
+assert.equal(z.type, "application/zip");
+const zt = (await call(dotT, "add_task", { ...args, attachments: [z.id] })).structuredContent.task;
+const zs = await call(grokT, "get_task", { id: zt.id });
+assert.equal(zs.content.length, 1);
+const zd = await fetch(zs.structuredContent.task.attachments[0].url);
+assert.match(zd.headers.get("content-disposition"), /^attachment/);
+assert.ok(Buffer.from(await zd.arrayBuffer()).equals(zip));
+assert.equal((await upload(dotT, Buffer.concat([png.subarray(0, 8), randomBytes(11 * 1024 * 1024)]))).status, 400);
 
 // Removing a topic removes access to its tasks.
 await agent(grok, ["nothing"]);

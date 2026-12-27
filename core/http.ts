@@ -1,7 +1,7 @@
 // Web-standard Request -> Response, usable on Workers, Neon Functions, Deno or Node.
 import { randomToken, sha256 } from "./crypto.ts";
 import { HubError } from "./errors.ts";
-import { OWNER, readLimited, saveImage } from "./files.ts";
+import { OWNER, readLimited, saveFile } from "./files.ts";
 import { checkUrl } from "./events.ts";
 import { handleRpc, type Ctx } from "./mcp.ts";
 import { panel } from "./panel.ts";
@@ -56,7 +56,7 @@ export async function handle(req: Request, ctx: Ctx, adminToken: string | undefi
       const meta = await ctx.store.getAttachment(file[1]);
       const bytes = meta && ctx.files ? await ctx.files.get(meta.id) : null;
       if (!meta || !bytes) return json({ error: "not found" }, 404);
-      return new Response(bytes, { headers: { "content-type": meta.type, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'", "referrer-policy": "no-referrer" } });
+      return new Response(bytes, { headers: { "content-disposition": `${meta.type.startsWith("image/") ? "inline" : "attachment"}; filename="${encodeURIComponent(meta.name)}"`, "content-type": meta.type, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'", "referrer-policy": "no-referrer" } });
     }
 
     // Raw image bytes in the body. Panel password, or a bot token as Bearer or /upload/<token>.
@@ -69,7 +69,7 @@ export async function handle(req: Request, ctx: Ctx, adminToken: string | undefi
         : key.startsWith("up_") ? await ctx.store.getUploadLinkAgent(await sha256(key), new Date().toISOString())
         : (await ctx.store.getAgentByTokenHash(await sha256(key)))?.name;
       if (!who) return json({ error: "unauthorized" }, 401);
-      return json(await saveImage(ctx, who, new URL(req.url).searchParams.get("name") ?? "", await readLimited(req)));
+      return json(await saveFile(ctx, who, new URL(req.url).searchParams.get("name") ?? "", await readLimited(req)));
     }
 
     // /mcp with a Bearer header, or /mcp/<token> for clients that only accept a URL.

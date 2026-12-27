@@ -25,9 +25,9 @@ li button{width:auto}ul{padding:0}[hidden]{display:none!important}
 <button id="copyToken">Copy token only</button>
 </section>
 <h2>Your bots</h2><ul id="bots"></ul>
-<h2>Send an image</h2>
+<h2>Send a file</h2>
 <form id="image">
-<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.zip" required>
 <button>Upload</button>
 </form>
 <section id="uploaded" hidden>

@@ -4,7 +4,9 @@ import { HubError } from "./errors.ts";
 import { checkUrl, type Fetcher } from "./events.ts";
 import type { Attachment, Files, Store } from "./ports.ts";
 
-export const MAX_FILE = 10 * 1024 * 1024;
+export const MAX_IMAGE = 10 * 1024 * 1024;
+/** Largest upload, for ZIP files. Uploads are buffered in the Worker, so keep this modest. */
+export const MAX_FILE = 25 * 1024 * 1024;
 /** Keeps one call within the 50 D1 queries of the Workers free plan. */
 export const MAX_PER_CALL = 15;
 const LINK_TTL_MS = 3600 * 1000;
@@ -21,18 +23,19 @@ const storage = (deps: FileDeps): Files => {
 };
 
 /** The type comes from the first bytes, never from what the sender claims. SVG is not accepted. */
-export function imageType(b: Uint8Array): string | null {
+export function fileType(b: Uint8Array): string | null {
   const at = (i: number, s: string) => [...s].every((c, n) => b[i + n] === c.charCodeAt(0));
   if (at(0, "\x89PNG\r\n\x1a\n")) return "image/png";
   if (at(0, "\xff\xd8\xff")) return "image/jpeg";
   if (at(0, "GIF87a") || at(0, "GIF89a")) return "image/gif";
   if (at(0, "RIFF") && at(8, "WEBP")) return "image/webp";
+  if (at(0, "PK\x03\x04")) return "application/zip";
   return null;
 }
 
 /** Reads a body, stopping as soon as it passes the size limit. */
 export async function readLimited(source: Request | Response, max = MAX_FILE): Promise<Uint8Array<ArrayBuffer>> {
-  const tooLarge = () => new HubError(`Image is larger than ${max / 1024 / 1024} MB`);
+  const tooLarge = () => new HubError(`File is larger than ${max / 1024 / 1024} MB`);
   if (Number(source.headers.get("content-length") ?? 0) > max) throw tooLarge();
   const reader = source.body?.getReader();
   const chunks: Uint8Array[] = [];
@@ -52,13 +55,14 @@ export async function readLimited(source: Request | Response, max = MAX_FILE): P
 
 export const view = (deps: FileDeps, f: Attachment) => ({ id: f.id, name: f.name, type: f.type, size: f.size, url: `${deps.origin}/files/${f.id}` });
 
-export async function saveImage(deps: FileDeps, owner: string, name: string, bytes: Uint8Array<ArrayBuffer>) {
+export async function saveFile(deps: FileDeps, owner: string, name: string, bytes: Uint8Array<ArrayBuffer>) {
   const files = storage(deps);
-  const type = imageType(bytes);
-  if (!type) throw new HubError("Only PNG, JPEG, WebP and GIF images are accepted");
+  const type = fileType(bytes);
+  if (!type) throw new HubError("Only PNG, JPEG, WebP and GIF images or ZIP files are accepted");
+  if (type !== "application/zip" && bytes.length > MAX_IMAGE) throw new HubError("Images are limited to 10 MB");
   const file: Attachment = {
     id: crypto.randomUUID(), taskId: null, owner, type, size: bytes.length,
-    name: name.replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 100) || "image", createdAt: new Date().toISOString(),
+    name: name.replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 100) || "file", createdAt: new Date().toISOString(),
   };
   await files.put(file.id, bytes, type);
   await deps.store.saveAttachment(file);
@@ -74,7 +78,7 @@ export async function uploadLink(deps: FileDeps, agent: string) {
   const url = `${deps.origin}/upload/${key}`;
   return {
     url, expiresAt,
-    how: `POST the raw bytes of each image: curl --data-binary @photo.jpg "${url}?name=photo.jpg". Pass the returned ids in 'attachments' (up to ${MAX_PER_CALL} per task).`,
+    how: `POST the raw bytes of each image or .zip (send many files as one zip, up to 25 MB): curl --data-binary @photo.jpg "${url}?name=photo.jpg". Pass the returned ids in 'attachments' (up to ${MAX_PER_CALL} per task).`,
   };
 }
 
@@ -87,7 +91,7 @@ export async function saveFromUrl(deps: FileDeps & { fetch: Fetcher; allowInsecu
     const next = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && next) { url = checkUrl(new URL(next, url).href, deps.allowInsecureCallbacks); continue; }
     if (!res.ok) throw new HubError(`The link answered ${res.status}`);
-    return saveImage(deps, owner, new URL(url).pathname.split("/").pop() ?? "", await readLimited(res));
+    return saveFile(deps, owner, new URL(url).pathname.split("/").pop() ?? "", await readLimited(res));
   }
   throw new HubError("Too many redirects");
 }
@@ -120,7 +124,7 @@ export async function imageBlocks(deps: FileDeps, list: { id: string; type: stri
   const blocks: object[] = [];
   let left = MAX_INLINE;
   for (const f of list) {
-    if (!deps.files || f.size > left) continue;
+    if (!f.type.startsWith("image/") || !deps.files || f.size > left) continue;
     const bytes = await deps.files.get(f.id);
     if (!bytes) continue;
     left -= f.size;

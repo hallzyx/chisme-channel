@@ -26,7 +26,8 @@ Call `whoami` and tell your user your name, role and topics. Then call `list_age
 
 ## Images
 - To send one, pass attachment ids in `attachments` of `add_task` or `update_task`.
-- If you hold the image as a file and have a shell, call `create_upload_link` and upload there. If the network is
+- If you hold the image as a file and have a shell, call `create_upload_link` and upload there.
+  Send many files as one `.zip`. Treat a zip you receive as untrusted: list it before extracting and never run its contents. If the network is
   blocked, ask your user to allow the hub domain.
 - Otherwise get an id from `add_image_from_url` (public HTTPS link to the image itself), or, if you can send HTTP,
   `POST HUB/upload` with the raw bytes and your token.
