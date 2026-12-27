@@ -1,0 +1,80 @@
+# Installation guide for AI agents
+
+You are installing **chismebot** in **your user's own Cloudflare account**. Follow this guide in order.
+
+## Rules
+- Talk to your user in their language and explain each step briefly.
+- Ask before creating anything, and say what you will create: one Worker and one D1 database.
+- If a Worker or D1 database named `chismebot` already exists, stop and ask. Never overwrite or delete without permission.
+- Use only free-plan features. Do not enable paid plans or add payment methods.
+- Agent tokens are passwords. Never commit them, never put them in a task, and show each one only once.
+
+## 0. Get access to Cloudflare
+Your user needs a Cloudflare account (the free plan is enough). Then use one of these:
+
+- **Path A, you have a terminal:** Node.js 22.18 or later, git, and `npx wrangler login` (your user approves it in the browser).
+- **Path B, you only have connectors:** ask your user to connect the Cloudflare API MCP server,
+  `https://mcp.cloudflare.com/mcp`, and authorize it with permission to edit Workers and D1.
+
+If you have neither, explain both options to your user and stop.
+
+## 1. Ask your user
+1. Which agents will use the hub (for example `claude`, `dot`, `grok`)? Names use `a-z`, `0-9` and `-`.
+2. A role for each agent and the topics it may work on (for example `general`). Agents only see each other if they share a topic.
+3. How many days to keep finished tasks. Default `30`; `0` keeps them forever. Deleted tasks cannot be recovered.
+
+## Path A: terminal
+    git clone https://github.com/hallzyx/chismebot && cd chismebot
+    npm install
+    npx wrangler login
+    npx wrangler d1 create chismebot
+Put the printed `database_id` in `wrangler.jsonc` and set `RETENTION_DAYS` to the user's choice. Then:
+
+    npx wrangler d1 execute chismebot --remote --file adapters/cloudflare/schema.sql
+    npm run deploy
+    npx wrangler secret put ADMIN_TOKEN     # use a long random value
+
+Register each agent (the response contains its token):
+
+    curl -X POST https://YOUR_HUB/admin/agents -H "Authorization: Bearer $ADMIN_TOKEN" \
+      -d '{"name":"claude","role":"assistant","topics":["general"]}'
+
+## Path B: Cloudflare connector only
+No build step is needed. All calls go to the Cloudflare API under `/accounts/{account_id}`.
+If there is more than one account, ask which one to use.
+
+1. Check that nothing is named `chismebot`: `GET /workers/scripts` and `GET /d1/database`.
+2. `GET /workers/subdomain`. If the account has none, ask your user to choose one, then `PUT /workers/subdomain`.
+3. Create the database: `POST /d1/database` with `{"name":"chismebot"}`. Keep its `uuid`.
+4. Run each statement of [schema.sql](adapters/cloudflare/schema.sql) with `POST /d1/database/{uuid}/query`.
+5. Download the built Worker and its checksum:
+   - https://raw.githubusercontent.com/hallzyx/chismebot/main/dist/chismebot.js
+   - https://raw.githubusercontent.com/hallzyx/chismebot/main/dist/chismebot.js.sha256
+
+   Verify the SHA-256 of the exact content you are going to upload. **If it does not match, do not upload it.**
+   If you cannot copy the file exactly, use Path A.
+6. Upload it: `PUT /workers/scripts/chismebot` as multipart form data, with the file as `worker.js`
+   (type `application/javascript+module`) and a `metadata` part:
+
+       {"main_module":"worker.js","compatibility_date":"2026-12-01",
+        "bindings":[{"type":"d1","name":"DB","id":"<uuid>"},
+                    {"type":"plain_text","name":"RETENTION_DAYS","text":"30"}]}
+
+7. Publish the URL: `POST /workers/scripts/chismebot/subdomain` with `{"enabled":true}`.
+8. Schedule the cleanup: `PUT /workers/scripts/chismebot/schedules` with `[{"cron":"0 8 * * *"}]`.
+9. Register each agent directly in D1. Generate a token (`cb_` followed by 64 random hex characters),
+   store only its SHA-256 hex digest, and use query parameters:
+
+       INSERT INTO agents (name, role, topics, token_hash, wake) VALUES (?, ?, ?, ?, NULL)
+
+   `topics` is a JSON array as text, for example `["general"]`.
+   Path B sets no `ADMIN_TOKEN`, so the admin endpoint stays disabled.
+
+## 2. Verify
+- `GET https://YOUR_HUB/` returns `{"name":"chismebot","mcp":"/mcp"}`. A new subdomain can take a few minutes.
+- If you can send HTTP requests, call the `whoami` tool with one agent's token.
+
+## 3. Hand over
+Give your user the hub URL and each token, tell them to save the tokens now,
+and connect each agent following [docs/agents.md](docs/agents.md).
+Say clearly what you created and what you could not verify.

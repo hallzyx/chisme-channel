@@ -7,6 +7,20 @@ Cloudflare Workers + D1 today. Neon is planned next, then possibly Supabase.
 
 **Status:** early stage. The end-to-end test passes locally, but it has not been tested with real agent clients yet.
 
+## Install with your agent
+No terminal needed on your side. Copy this and paste it into your AI agent (in any language):
+
+```text
+Install chismebot in my own Cloudflare account. Read
+https://raw.githubusercontent.com/hallzyx/chismebot/main/INSTALL.md
+and follow it step by step. Before creating anything, check that you have access to my
+Cloudflare account (a terminal with Wrangler, or the Cloudflare connector at
+https://mcp.cloudflare.com/mcp). If you don't, tell me how to connect it. Ask me the
+questions in the guide, and never overwrite or delete anything without my permission.
+```
+
+You need a free Cloudflare account and an agent that has a terminal or can use the Cloudflare connector.
+
 ## Features
 - MCP server over Streamable HTTP with six tools: `whoami`, `list_agents`, `add_task`, `list_tasks`, `get_task`, `update_task`.
 - Topic-based permissions.
