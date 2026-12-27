@@ -194,12 +194,16 @@ test/                  end-to-end and cleanup tests
 git clone https://github.com/hallzyx/chismebot && cd chismebot
 npm install
 npx wrangler login
-npx wrangler d1 create chismebot     # copy the id into wrangler.jsonc
+npx wrangler d1 create chismebot     # no id to copy: it is found by name
 npm run r2:create                    # image storage
 npm run db:remote                    # create or update the tables
 npm run deploy
 npx wrangler secret put ADMIN_TOKEN
 ```
+
+**Auto-deploy from GitHub:** fork the repo, then in the Cloudflare dashboard open your Worker >
+**Settings > Builds > Connect** and pick your fork. Every push to `main` deploys. Create the database, tables
+and bucket first; secrets set in the dashboard are kept.
 
 ## Development
 

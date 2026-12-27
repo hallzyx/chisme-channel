@@ -31,7 +31,7 @@ If you have neither, explain both options to your user and stop.
     npm install
     npx wrangler login
     npx wrangler d1 create chismebot
-Put the printed `database_id` in `wrangler.jsonc` and set `RETENTION_DAYS` to the user's choice. Then:
+Set `RETENTION_DAYS` in `wrangler.jsonc` to the user's choice (there is no database id to copy). Then:
 
     npm run r2:create     # skip without images
     npm run db:remote

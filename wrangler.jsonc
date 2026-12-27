@@ -8,5 +8,5 @@
   "triggers": { "crons": ["0 8 * * *"] },
   // Image attachments. Remove this line to run text only, without R2.
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "chismebot-files" }],
-  "d1_databases": [{ "binding": "DB", "database_name": "chismebot", "database_id": "REPLACE_WITH_YOUR_D1_ID" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "chismebot" }]
 }
