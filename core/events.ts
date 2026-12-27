@@ -1,5 +1,5 @@
 // Waking agents: MCP Events (signed webhooks) and plain wake webhooks.
-import { decodeSecret, sha256, sign } from "./crypto.ts";
+import { decodeSecret, hmacHex, sha256, sign } from "./crypto.ts";
 import { HubError } from "./errors.ts";
 import type { Agent, Store, Task } from "./ports.ts";
 
@@ -85,18 +85,32 @@ export async function unsubscribe(deps: Deps, me: Agent, params: any) {
   return {};
 }
 
-async function retry(send: () => Promise<Response>) {
-  for (let attempt = 0; attempt < 3; attempt++) {
+async function retry(send: () => Promise<Response>, attempts = 3) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const res = await send();
       if (res.ok || res.status === 410 || res.status === 413) return;
     } catch { /* network error: retry */ }
     await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
   }
-  console.warn("wake delivery failed after 3 attempts");
+  console.warn("wake delivery failed");
 }
 
 /** Tell the other side. Payloads carry references only; agents read the task through tools. */
+/** One request shape that Grok Bot, Claude Code routines and Hermes accept: each ignores the others' headers. */
+export async function wakeHeaders(authorization: string | undefined, body: string, claude: boolean, now = Date.now()) {
+  const headers: Record<string, string> = {};
+  if (claude) headers["anthropic-version"] = "2023-06-01";
+  if (authorization) {
+    headers.authorization = authorization;
+    // Hermes checks an HMAC of "timestamp.body" keyed with the route secret instead of a bearer token.
+    const ts = Math.floor(now / 1000);
+    headers["x-webhook-timestamp"] = String(ts);
+    headers["x-webhook-signature-v2"] = await hmacHex(authorization.replace(/^Bearer /i, ""), `${ts}.${body}`);
+  }
+  return headers;
+}
+
 export async function notify(deps: Deps, event: "task.assigned" | "task.updated", task: Task) {
   const target = await deps.store.getAgent(event === "task.assigned" ? task.to : task.from);
   if (!target || !target.topics.includes(task.topic)) return;
@@ -107,7 +121,11 @@ export async function notify(deps: Deps, event: "task.assigned" | "task.updated"
   const sends = subs.map((s) => retry(() => signed(deps, s, eventId, body)));
   if (target.wake) {
     const { url, authorization } = target.wake;
-    sends.push(retry(() => post(deps, url, authorization ? { authorization } : {}, JSON.stringify({ event, ...data }))));
+    // Claude Code routines have no idempotency key: a retry would start a second session.
+    const claude = url.startsWith("https://api.anthropic.com/");
+    const text = `Chisme Channel: ${event} ${task.id} from ${task.from} to ${task.to}. Check your tasks.`;
+    const payload = JSON.stringify({ event, ...data, text });
+    sends.push(retry(async () => post(deps, url, await wakeHeaders(authorization, payload, claude), payload), claude ? 1 : 3));
   }
   await Promise.all(sends);
 }

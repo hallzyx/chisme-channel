@@ -56,6 +56,9 @@ assert.equal((await call(dotT, "add_task", { ...args, to: outsider })).isError, 
 const task = (await call(dotT, "add_task", args)).structuredContent.task;
 const wake = await wait((g) => g.msg.event === "task.assigned" && g.msg.taskId === task.id);
 assert.equal(wake.headers.authorization, "Bearer wake-key");
+// Hermes-style signature over "timestamp.body", keyed with the same secret.
+assert.equal(wake.headers["x-webhook-signature-v2"], createHmac("sha256", "wake-key").update(`${wake.headers["x-webhook-timestamp"]}.${wake.body}`).digest("hex"));
+assert.match(wake.msg.text, /Check your tasks/);
 
 assert.equal((await call(outT, "get_task", { id: task.id })).isError, true);
 assert.equal((await call(dotT, "update_task", { id: task.id, status: "done", result: "x" })).isError, true);

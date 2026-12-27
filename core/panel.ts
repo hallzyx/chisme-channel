@@ -35,7 +35,7 @@ const ES = {
  "Runs in your own Cloudflare account.": "Funciona en tu propia cuenta de Cloudflare.",
  "Edit topics": "Editar temas",
  "Alerts": "Avisos", "Alerts on": "Avisos activos", "Webhook URL": "URL del webhook", "Key (optional)": "Clave (opcional)", "Turn off": "Desactivar",
- "Paste the webhook of this bot's routine. It will be called each time the bot gets a task.": "Pega el webhook de la rutina de este bot. Se llamará cada vez que reciba una tarea.",
+ "Webhook for Grok Bot, a Claude Code routine or Hermes, plus its key or secret. Dot needs nothing here: ask it to subscribe. The Claude app and Muse can't be woken: give them a scheduled task.": "Webhook de Grok Bot, de una rutina de Claude Code o de Hermes, más su clave o secreto. Dot no necesita nada aquí: pídele que se suscriba. A la app de Claude y a Muse no se les puede despertar: ponles una tarea programada.",
  "Alerts saved for {0}.": "Avisos guardados para {0}.", "Alerts turned off for {0}.": "Avisos desactivados para {0}.",
  "Copy routine instruction": "Copiar instrucción para la rutina",
  "Invalid callback URL": "URL no válida", "Callback must be a public HTTPS URL": "La URL debe ser HTTPS y pública",
@@ -191,7 +191,7 @@ function alertForm(bot) {
   actions.append(el("button", "", t("Save")), instruction, off);
   form.hidden = true;
   form.className = "alerts";
-  form.append(el("p", "hint", t("Paste the webhook of this bot's routine. It will be called each time the bot gets a task.")), url, key, actions);
+  form.append(el("p", "hint", t("Webhook for Grok Bot, a Claude Code routine or Hermes, plus its key or secret. Dot needs nothing here: ask it to subscribe. The Claude app and Muse can't be woken: give them a scheduled task.")), url, key, actions);
   return form;
 }
 function botItem(bot) {
