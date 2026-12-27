@@ -45,7 +45,7 @@ const listed = await (await fetch(HUB + "/admin/agents", { headers: { authorizat
 const mine = listed.agents.find((a) => a.name === dot);
 assert.deepEqual(Object.keys(mine).sort(), ["alerts", "name", "role", "topics"]);
 assert.equal((await rpc(dotT, "initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
-assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 8);
+assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 9);
 assert.deepEqual((await call(dotT, "list_agents")).structuredContent.agents.map((a) => a.name), [grok]);
 
 const sub = await rpc(dotT, "events/subscribe", { name: "task.updated", arguments: {}, cursor: null, delivery: { mode: "webhook", url: callback, secret: "whsec_" + key.toString("base64") } });
@@ -59,6 +59,12 @@ assert.equal(wake.headers.authorization, "Bearer wake-key");
 // Hermes-style signature over "timestamp.body", keyed with the same secret.
 assert.equal(wake.headers["x-webhook-signature-v2"], createHmac("sha256", "wake-key").update(`${wake.headers["x-webhook-timestamp"]}.${wake.body}`).digest("hex"));
 assert.match(wake.msg.text, /Check your tasks/);
+// An agent sets and removes only its own webhook.
+assert.deepEqual((await call(outT, "set_alerts", { url: callback, key: "own-key", test: true })).structuredContent, { alerts: true, test: { delivered: true, status: 200 } });
+const ping = await wait((g) => g.msg.event === "test" && g.msg.to === outsider);
+assert.equal(ping.headers.authorization, "Bearer own-key");
+assert.deepEqual((await call(outT, "set_alerts", { off: true })).structuredContent, { alerts: false });
+assert.equal((await call(outT, "set_alerts", {})).isError, true);
 
 assert.equal((await call(outT, "get_task", { id: task.id })).isError, true);
 assert.equal((await call(dotT, "update_task", { id: task.id, status: "done", result: "x" })).isError, true);

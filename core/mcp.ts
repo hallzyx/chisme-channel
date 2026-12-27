@@ -1,7 +1,7 @@
 // Minimal MCP over HTTP (JSON responses only).
 import { HubError } from "./errors.ts";
 import { attach, claimable, imageBlocks, saveFromUrl, uploadLink, view, type FileDeps } from "./files.ts";
-import { listEvents, notify, subscribe, unsubscribe, type Deps } from "./events.ts";
+import { listEvents, notify, setAlerts, subscribe, unsubscribe, type Deps } from "./events.ts";
 import type { Agent } from "./ports.ts";
 import { addTask, broadcastTask, getTask, listTasks, peers, STATUSES, updateTask } from "./tasks.ts";
 
@@ -25,6 +25,7 @@ const tools = [
   tool("get_task", "One task with its result and images", { id: str }, ["id"], true),
   tool("update_task", "Report status and result of a task assigned to you", { id: str, status: { enum: STATUSES }, result: str, attachments: list }, ["id", "status", "result"]),
   tool("create_upload_link", "Get a one-hour URL to upload images or .zip files from your shell; use it when you hold the files", {}),
+  tool("set_alerts", "Set or remove the webhook that wakes YOU. Ask your user for consent first. test=true sends one test call", { url: str, key: { type: "string", description: "Webhook key or secret" }, test: { type: "boolean" }, off: { type: "boolean" } }),
   tool("add_image_from_url", "Copy an image from a public HTTPS link into the hub, then pass its id in 'attachments'", { url: str }, ["url"]),
 ];
 
@@ -60,6 +61,7 @@ async function callTool(ctx: Ctx, me: Agent, name: string, args: Record<string, 
       return { task };
     }
     case "create_upload_link": return uploadLink(ctx, me.name);
+    case "set_alerts": return setAlerts(ctx, me, args);
     case "add_image_from_url": return { attachment: await saveFromUrl(ctx, me.name, args.url) };
     default: throw new HubError(`Unknown tool '${name}'`);
   }

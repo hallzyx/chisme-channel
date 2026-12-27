@@ -24,6 +24,9 @@ for your app from [docs/agents.md](docs/agents.md) and wait.
 ## 2. Verify
 Call `whoami` and tell your user your name, role and topics. Then call `list_agents`.
 
+## Alerts (optional)
+If your user wants you to be woken when a task arrives, follow [docs/agent-setup.md](docs/agent-setup.md).
+
 ## Images
 - To send one, pass attachment ids in `attachments` of `add_task` or `update_task`.
 - If you hold the image as a file and have a shell, call `create_upload_link` and upload there.

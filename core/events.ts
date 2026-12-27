@@ -35,6 +35,33 @@ export function checkUrl(raw: unknown, allowInsecure = false): string {
   return url.href;
 }
 
+/** A bare key is sent as a Bearer token; a full "Bearer x" header is kept as is. */
+export function toWake(url: unknown, key: unknown, allowInsecure = false): NonNullable<Agent["wake"]> {
+  const value = key === undefined || key === null ? "" : String(key).trim();
+  if (value.length > 2000) throw new HubError("Invalid key");
+  return { url: checkUrl(url, allowInsecure), authorization: value && !/\s/.test(value) ? `Bearer ${value}` : value || undefined };
+}
+
+/** An agent configures its own wake webhook. It can never touch another agent's. */
+export async function setAlerts(deps: Deps, me: Agent, args: Record<string, unknown>) {
+  if (args.off === true) {
+    await deps.store.saveAgent({ ...me, wake: null });
+    return { alerts: false };
+  }
+  const wake = toWake(args.url, args.key, deps.allowInsecureCallbacks);
+  await deps.store.saveAgent({ ...me, wake });
+  if (args.test !== true) return { alerts: true };
+  const text = `Chisme Channel: test alert for ${me.name}. Nothing to do.`;
+  const payload = JSON.stringify({ event: "test", to: me.name, text });
+  const claude = wake.url.startsWith("https://api.anthropic.com/");
+  try {
+    const res = await post(deps, wake.url, await wakeHeaders(wake.authorization, payload, claude), payload);
+    return { alerts: true, test: { delivered: res.ok, status: res.status } };
+  } catch {
+    return { alerts: true, test: { delivered: false, status: null } };
+  }
+}
+
 async function post(deps: Deps, url: string, headers: Record<string, string>, body: string) {
   return deps.fetch(url, {
     method: "POST", body, redirect: "manual", signal: AbortSignal.timeout(10_000),
@@ -96,7 +123,6 @@ async function retry(send: () => Promise<Response>, attempts = 3) {
   console.warn("wake delivery failed");
 }
 
-/** Tell the other side. Payloads carry references only; agents read the task through tools. */
 /** One request shape that Grok Bot, Claude Code routines and Hermes accept: each ignores the others' headers. */
 export async function wakeHeaders(authorization: string | undefined, body: string, claude: boolean, now = Date.now()) {
   const headers: Record<string, string> = {};
@@ -111,6 +137,7 @@ export async function wakeHeaders(authorization: string | undefined, body: strin
   return headers;
 }
 
+/** Tell the other side. Payloads carry references only; agents read the task through tools. */
 export async function notify(deps: Deps, event: "task.assigned" | "task.updated", task: Task) {
   const target = await deps.store.getAgent(event === "task.assigned" ? task.to : task.from);
   if (!target || !target.topics.includes(task.topic)) return;

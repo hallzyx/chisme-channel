@@ -2,7 +2,7 @@
 import { randomToken, sha256 } from "./crypto.ts";
 import { HubError } from "./errors.ts";
 import { OWNER, readLimited, saveFile } from "./files.ts";
-import { checkUrl } from "./events.ts";
+import { toWake } from "./events.ts";
 import { handleRpc, type Ctx } from "./mcp.ts";
 import { panel } from "./panel.ts";
 import { text } from "./tasks.ts";
@@ -29,9 +29,7 @@ async function saveAgent(ctx: Ctx, input: any) {
   const token = !old || input.rotate ? randomToken() : undefined;
   let wake = old?.wake ?? null;
   if (input.wake !== undefined) {
-    // A bare key is sent as a Bearer token; a full "Bearer x" header is kept as is.
-    const key = input.wake && input.wake.authorization ? text(input.wake.authorization, "wake.authorization", 2000).trim() : "";
-    wake = input.wake ? { url: checkUrl(input.wake.url, ctx.allowInsecureCallbacks), authorization: key && !/\s/.test(key) ? `Bearer ${key}` : key || undefined } : null;
+    wake = input.wake ? toWake(input.wake.url, input.wake.authorization, ctx.allowInsecureCallbacks) : null;
   }
   await ctx.store.saveAgent({ name, role: text(input.role, "role", 200), topics: input.topics, wake, tokenHash: token ? await sha256(token) : old!.tokenHash });
   return { name, token };
