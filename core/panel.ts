@@ -1,47 +1,92 @@
-// The owner's web panel: create bots and copy their links. A single self-contained page.
-// Bot names are only ever written with textContent, never as HTML.
+// The owner's web panel: bots, topics, links and file uploads. A single self-contained page.
+// Bot names and topics are only ever written with textContent, never as HTML.
+
+/** The two bots of the banner, drawn inline so the page needs no external files. */
+const MASCOTS = `<svg viewBox="0 0 180 96" aria-hidden="true">
+<g fill="#ff8a3d"><rect x="28" y="4" width="5" height="22"/><circle cx="30" cy="8" r="7"/><rect x="4" y="24" width="62" height="56" rx="16"/></g>
+<g fill="#5ad1c4"><rect x="147" y="4" width="5" height="22"/><circle cx="150" cy="8" r="7"/><rect x="114" y="24" width="62" height="56" rx="16"/></g>
+<g fill="#14121f"><circle cx="24" cy="46" r="6"/><circle cx="46" cy="46" r="6"/><circle cx="134" cy="46" r="6"/><circle cx="156" cy="46" r="6"/><circle cx="145" cy="64" r="5"/></g>
+<path d="M24 61q11 9 22 0" stroke="#14121f" stroke-width="4" fill="none" stroke-linecap="round"/>
+<rect x="68" y="26" width="44" height="28" rx="10" fill="#fff"/><path d="M80 52l-6 12 18-12z" fill="#fff"/>
+<g fill="#14121f"><circle cx="78" cy="40" r="3.5"/><circle cx="90" cy="40" r="3.5"/><circle cx="102" cy="40" r="3.5"/></g>
+</svg>`;
+
 const PAGE = `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Chisme Channel panel</title>
 <style>
-body{font:16px system-ui,sans-serif;max-width:30rem;margin:2rem auto;padding:0 1rem}
-input,button{font:inherit;padding:.6rem;margin:.25rem 0;box-sizing:border-box;width:100%}
-li{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
-li button{width:auto}ul{padding:0}[hidden]{display:none!important}
-#link,#imageId{word-break:break-all;border:1px solid;padding:.75rem}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,Segoe UI,sans-serif;color:#eeecf8;background:#14121f radial-gradient(60rem 30rem at 50% -10rem,#322a55,transparent) no-repeat;min-height:100vh}
+.wrap{max-width:34rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+header{display:flex;align-items:center;gap:.9rem;margin-bottom:1.25rem}
+header svg{width:6.5rem;flex:none}
+h1{font-size:1.5rem;margin:0;line-height:1.2}header p{margin:0;color:#a9a4c6;font-size:.9rem}
+.card{background:#1e1b2e;border:1px solid #332e4d;border-radius:1rem;padding:1.1rem;margin-bottom:1rem;box-shadow:0 8px 24px #0004}
+h2{font-size:1.05rem;margin:0 0 .7rem}
+.hint{color:#a9a4c6;font-size:.88rem;margin:0 0 .7rem}
+label{display:block;font-size:.85rem;color:#a9a4c6;margin:.5rem 0 .2rem}
+input{width:100%;font:inherit;color:inherit;background:#14121f;border:1px solid #423c63;border-radius:.6rem;padding:.65rem .75rem}
+input[type=file]::file-selector-button{font:inherit;color:inherit;background:#332e4d;border:0;border-radius:.4rem;padding:.3rem .7rem;margin-right:.7rem;cursor:pointer}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:.6rem;padding:.65rem 1rem;background:#ff8a3d;color:#14121f}
+button:hover{filter:brightness(1.1)}
+button.soft{background:#332e4d;color:#eeecf8;font-weight:500;padding:.4rem .8rem;font-size:.9rem}
+.full{width:100%;margin-top:.8rem}
+:focus-visible{outline:2px solid #5ad1c4;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+li{border-top:1px solid #332e4d;padding:.8rem 0}li:first-child{border:0;padding-top:0}li:last-child{padding-bottom:0}
+.row{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.avatar{width:2.4rem;height:2.4rem;border-radius:.8rem;display:grid;place-items:center;font-weight:800;color:#14121f;background:#5ad1c4;text-transform:uppercase}
+li:nth-child(odd) .avatar{background:#ff8a3d}
+.who{flex:1;min-width:8rem}.who strong{display:block;overflow-wrap:anywhere}
+.chip{display:inline-block;font-size:.75rem;background:#2a2643;color:#c9c5e0;border-radius:1rem;padding:.05rem .6rem;margin:.15rem .25rem 0 0}
+.actions{display:flex;gap:.4rem}
+.edit{display:flex;gap:.4rem;margin-top:.6rem}
+#result{border-color:#5ad1c4}
+.code{font:.85rem ui-monospace,monospace;word-break:break-all;background:#14121f;border-radius:.6rem;padding:.75rem;margin:.6rem 0}
+#msg{position:sticky;top:.5rem;z-index:1;background:#332e4d;border-left:4px solid #5ad1c4;border-radius:.6rem;padding:.6rem .9rem}
+#msg:empty{display:none}
+footer{text-align:center;color:#7d779e;font-size:.8rem}
+[hidden]{display:none!important}
 </style>
-<h1>Chisme Channel</h1>
+<div class="wrap">
+<header>${MASCOTS}<div><h1>Chisme Channel</h1><p>Gossip for your bots, on a need-to-know basis.</p></div></header>
 <p id="msg" role="status"></p>
-<form id="login">
-<input id="password" type="password" placeholder="Panel password" autocomplete="current-password" required>
-<button>Sign in</button>
+<form id="login" class="card">
+<h2>Sign in</h2>
+<label for="password">Panel password</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button class="full">Sign in</button>
 </form>
 <main id="app" hidden>
-<section id="result" hidden>
+<section id="result" class="card" hidden>
 <h2 id="for"></h2>
-<p>Shown only once. Treat it like a password.</p>
-<p id="link"></p>
-<button id="copyLink">Copy link</button>
-<button id="copyToken">Copy token only</button>
+<p class="hint">Shown only once. Treat it like a password.</p>
+<p id="link" class="code"></p>
+<div class="actions"><button id="copyLink">Copy link</button><button id="copyToken" class="soft">Copy token only</button></div>
 </section>
-<h2>Your bots</h2><ul id="bots"></ul>
-<h2>Send a file</h2>
-<form id="image">
-<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.zip" required>
-<button>Upload</button>
+<section class="card"><h2>Your bots</h2>
+<p class="hint">Bots can only talk when they share a topic.</p>
+<ul id="bots"></ul></section>
+<form id="add" class="card"><h2>Add a bot</h2>
+<label for="name">Name</label>
+<input id="name" placeholder="e.g. dot2" pattern="[a-z0-9\\-]+" maxlength="64" required>
+<label for="topics">Topics, comma separated</label>
+<input id="topics" value="general" required>
+<button class="full">Create</button>
 </form>
-<section id="uploaded" hidden>
-<p>Tell your bot: "send this image to dot, attachment id:"</p>
-<p id="imageId"></p>
-<button id="copyId">Copy id</button>
-</section>
-<h2>Add a bot</h2>
-<form id="add">
-<input id="name" placeholder="Name, e.g. dot2" pattern="[a-z0-9\\-]+" maxlength="64" required>
-<input id="topics" placeholder="Topics, comma separated" value="general" required>
-<button>Create</button>
+<form id="upload" class="card"><h2>Send a file</h2>
+<p class="hint">An image or a .zip. Then give your bot the id to attach.</p>
+<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.zip" required>
+<button class="full">Upload</button>
+<div id="uploaded" hidden>
+<p id="fileId" class="code"></p>
+<button id="copyId" type="button" class="soft">Copy id</button>
+</div>
 </form>
 </main>
+<footer>Runs in your own Cloudflare account.</footer>
+</div>
 <script>
 const $ = (id) => document.getElementById(id);
 let password = "", bots = [], token = "";
@@ -57,18 +102,47 @@ async function api(body) {
   if (!res.ok) throw new Error(data.error);
   return data;
 }
+const parseTopics = (value) => value.split(",").map((t) => t.trim()).filter(Boolean);
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function botItem(bot) {
+  const li = el("li"), row = el("div", "row"), who = el("div", "who"), actions = el("div", "actions");
+  who.append(el("strong", "", bot.name), ...bot.topics.map((t) => el("span", "chip", t)));
+  const editButton = el("button", "soft", "Edit topics"), linkButton = el("button", "soft", "New link");
+  const form = el("form", "edit"), input = el("input"), save = el("button", "", "Save");
+  input.value = bot.topics.join(", ");
+  input.required = true;
+  input.setAttribute("aria-label", "Topics of " + bot.name);
+  form.hidden = true;
+  form.append(input, save);
+  editButton.onclick = () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const topics = parseTopics(input.value);
+    if (!topics.length) return say("Write at least one topic.");
+    const removed = bot.topics.filter((t) => !topics.includes(t));
+    if (removed.length && !confirm(bot.name + " will lose access to tasks in: " + removed.join(", ") + ". Continue?")) return;
+    run(async () => {
+      await api({ name: bot.name, role: bot.role, topics });
+      await load();
+      say("Topics of " + bot.name + " saved. Its link did not change.");
+    });
+  };
+  linkButton.onclick = () => {
+    if (confirm("The current link of " + bot.name + " will stop working. Continue?")) run(() => issue({ name: bot.name, role: bot.role, topics: bot.topics, rotate: true }));
+  };
+  actions.append(editButton, linkButton);
+  row.append(el("span", "avatar", bot.name[0]), who, actions);
+  li.append(row, form);
+  return li;
+}
 async function load() {
   bots = (await api()).agents;
-  $("bots").replaceChildren(...bots.map((bot) => {
-    const li = document.createElement("li"), label = document.createElement("span"), button = document.createElement("button");
-    label.textContent = bot.name + " (" + bot.topics.join(", ") + ")";
-    button.textContent = "New link";
-    button.onclick = () => {
-      if (confirm("The current link of " + bot.name + " will stop working. Continue?")) run(() => issue({ name: bot.name, role: bot.role, topics: bot.topics, rotate: true }));
-    };
-    li.append(label, button);
-    return li;
-  }));
+  $("bots").replaceChildren(...bots.map(botItem));
 }
 async function issue(body) {
   token = (await api(body)).token;
@@ -90,14 +164,13 @@ $("login").onsubmit = (event) => {
 $("add").onsubmit = (event) => {
   event.preventDefault();
   const name = $("name").value;
-  const topics = $("topics").value.split(",").map((t) => t.trim()).filter(Boolean);
   run(async () => {
-    if (bots.some((bot) => bot.name === name)) throw new Error("That bot already exists. Use its New link button.");
-    await issue({ name, role: "assistant", topics });
+    if (bots.some((bot) => bot.name === name)) throw new Error("That bot already exists. Use its Edit topics or New link button.");
+    await issue({ name, role: "assistant", topics: parseTopics($("topics").value) });
     $("name").value = "";
   });
 };
-$("image").onsubmit = (event) => {
+$("upload").onsubmit = (event) => {
   event.preventDefault();
   const file = $("file").files[0];
   run(async () => {
@@ -105,13 +178,13 @@ $("image").onsubmit = (event) => {
     const res = await fetch("/upload?name=" + encodeURIComponent(file.name), { method: "POST", headers: { authorization: "Bearer " + password }, body: file });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
-    $("imageId").textContent = data.id;
+    $("fileId").textContent = data.id;
     $("uploaded").hidden = false;
     say("Uploaded. Attach it within 24 hours.");
   });
 };
-$("copyId").onclick = () => copy($("imageId").textContent);
 const copy = (text) => run(async () => { await navigator.clipboard.writeText(text); say("Copied."); });
+$("copyId").onclick = () => copy($("fileId").textContent);
 $("copyLink").onclick = () => copy($("link").textContent);
 $("copyToken").onclick = () => copy(token);
 </script>`;
