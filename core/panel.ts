@@ -11,6 +11,46 @@ const MASCOTS = `<svg viewBox="0 0 180 96" aria-hidden="true">
 <g fill="#14121f"><circle cx="78" cy="40" r="3.5"/><circle cx="90" cy="40" r="3.5"/><circle cx="102" cy="40" r="3.5"/></g>
 </svg>`;
 
+const ES = {
+ "Chisme Channel panel": "Panel de Chisme Channel",
+ "Gossip for your bots, on a need-to-know basis.": "Chisme entre tus bots, solo entre quienes deben saberlo.",
+ "Sign in": "Iniciar sesión",
+ "Panel password": "Contraseña del panel",
+ "Shown only once. Treat it like a password.": "Se muestra una sola vez. Trátalo como una contraseña.",
+ "Copy link": "Copiar enlace",
+ "Copy token only": "Copiar solo el token",
+ "Your bots": "Tus bots",
+ "Bots can only talk when they share a topic.": "Los bots solo pueden hablarse si comparten un tema.",
+ "Add a bot": "Agregar un bot",
+ "Name": "Nombre",
+ "e.g. dot2": "ej. dot2",
+ "Topics, comma separated": "Temas, separados por comas",
+ "Create": "Crear",
+ "Send a file": "Enviar un archivo",
+ "An image or a .zip. Then give your bot the id to attach.": "Una imagen o un .zip. Luego dale a tu bot el código para adjuntarlo.",
+ "Upload": "Subir",
+ "Copy id": "Copiar código",
+ "Runs in your own Cloudflare account.": "Funciona en tu propia cuenta de Cloudflare.",
+ "Edit topics": "Editar temas",
+ "New link": "Nuevo enlace",
+ "Save": "Guardar",
+ "Topics of {0}": "Temas de {0}",
+ "Write at least one topic.": "Escribe al menos un tema.",
+ "{0} will lose access to tasks in: {1}. Continue?": "{0} perderá acceso a las tareas de: {1}. ¿Continuar?",
+ "Topics of {0} saved. Its link did not change.": "Temas de {0} guardados. Su enlace no cambió.",
+ "The current link of {0} will stop working. Continue?": "El enlace actual de {0} dejará de funcionar. ¿Continuar?",
+ "Link for {0}": "Enlace para {0}",
+ "That bot already exists. Use its Edit topics or New link button.": "Ese bot ya existe. Usa su botón Editar temas o Nuevo enlace.",
+ "Uploading...": "Subiendo...",
+ "Uploaded. Attach it within 24 hours.": "Subido. Adjúntalo antes de 24 horas.",
+ "Copied.": "Copiado.",
+ "Wrong password, or the ADMIN_TOKEN secret is missing or shorter than 12 characters.": "Contraseña incorrecta, o falta el secreto ADMIN_TOKEN o tiene menos de 12 caracteres.",
+ "'name' must use a-z, 0-9 and -": "El nombre solo puede usar a-z, 0-9 y -",
+ "Only PNG, JPEG, WebP and GIF images or ZIP files are accepted": "Solo se aceptan imágenes PNG, JPEG, WebP, GIF o archivos ZIP",
+ "Images are limited to 10 MB": "Las imágenes tienen un máximo de 10 MB",
+ "File is larger than 25 MB": "El archivo pesa más de 25 MB"
+};
+
 const PAGE = `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -89,8 +129,17 @@ footer{text-align:center;color:#7d779e;font-size:.8rem}
 </div>
 <script>
 const $ = (id) => document.getElementById(id);
+// Spanish for Spanish browsers, English for everyone else.
+const es = /^es/i.test(navigator.languages?.[0] || navigator.language || "") ? ${JSON.stringify(ES)} : null;
+const t = (text, ...values) => (es?.[text] ?? text).replace(/\\{(\\d)\\}/g, (_, i) => values[i]);
+if (es) {
+  document.documentElement.lang = "es";
+  document.title = t(document.title);
+  for (const node of document.querySelectorAll("h1+p,h2,label,button,.hint,footer")) if (node.textContent) node.textContent = t(node.textContent);
+  $("name").placeholder = t($("name").placeholder);
+}
 let password = "", bots = [], token = "";
-const say = (text) => { $("msg").textContent = text; };
+const say = (text, ...values) => { $("msg").textContent = text && t(text, ...values); };
 async function api(body) {
   const res = await fetch("/admin/agents", {
     method: body ? "POST" : "GET",
@@ -102,7 +151,7 @@ async function api(body) {
   if (!res.ok) throw new Error(data.error);
   return data;
 }
-const parseTopics = (value) => value.split(",").map((t) => t.trim()).filter(Boolean);
+const parseTopics = (value) => value.split(",").map((v) => v.trim()).filter(Boolean);
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -111,12 +160,12 @@ function el(tag, className, text) {
 }
 function botItem(bot) {
   const li = el("li"), row = el("div", "row"), who = el("div", "who"), actions = el("div", "actions");
-  who.append(el("strong", "", bot.name), ...bot.topics.map((t) => el("span", "chip", t)));
-  const editButton = el("button", "soft", "Edit topics"), linkButton = el("button", "soft", "New link");
-  const form = el("form", "edit"), input = el("input"), save = el("button", "", "Save");
+  who.append(el("strong", "", bot.name), ...bot.topics.map((v) => el("span", "chip", v)));
+  const editButton = el("button", "soft", t("Edit topics")), linkButton = el("button", "soft", t("New link"));
+  const form = el("form", "edit"), input = el("input"), save = el("button", "", t("Save"));
   input.value = bot.topics.join(", ");
   input.required = true;
-  input.setAttribute("aria-label", "Topics of " + bot.name);
+  input.setAttribute("aria-label", t("Topics of {0}", bot.name));
   form.hidden = true;
   form.append(input, save);
   editButton.onclick = () => { form.hidden = !form.hidden; if (!form.hidden) input.focus(); };
@@ -124,16 +173,16 @@ function botItem(bot) {
     event.preventDefault();
     const topics = parseTopics(input.value);
     if (!topics.length) return say("Write at least one topic.");
-    const removed = bot.topics.filter((t) => !topics.includes(t));
-    if (removed.length && !confirm(bot.name + " will lose access to tasks in: " + removed.join(", ") + ". Continue?")) return;
+    const removed = bot.topics.filter((v) => !topics.includes(v));
+    if (removed.length && !confirm(t("{0} will lose access to tasks in: {1}. Continue?", bot.name, removed.join(", ")))) return;
     run(async () => {
       await api({ name: bot.name, role: bot.role, topics });
       await load();
-      say("Topics of " + bot.name + " saved. Its link did not change.");
+      say("Topics of {0} saved. Its link did not change.", bot.name);
     });
   };
   linkButton.onclick = () => {
-    if (confirm("The current link of " + bot.name + " will stop working. Continue?")) run(() => issue({ name: bot.name, role: bot.role, topics: bot.topics, rotate: true }));
+    if (confirm(t("The current link of {0} will stop working. Continue?", bot.name))) run(() => issue({ name: bot.name, role: bot.role, topics: bot.topics, rotate: true }));
   };
   actions.append(editButton, linkButton);
   row.append(el("span", "avatar", bot.name[0]), who, actions);
@@ -146,7 +195,7 @@ async function load() {
 }
 async function issue(body) {
   token = (await api(body)).token;
-  $("for").textContent = "Link for " + body.name;
+  $("for").textContent = t("Link for {0}", body.name);
   $("link").textContent = location.origin + "/mcp/" + token;
   $("result").hidden = false;
   await load();
