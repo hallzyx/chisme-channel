@@ -7,11 +7,13 @@
     "check": "tsc --noEmit",
     "db:local": "wrangler d1 execute chismebot --local --file adapters/cloudflare/schema.sql",
     "dev": "wrangler dev",
-    "test": "node test/retention.mjs && node test/e2e.mjs",
-    "deploy": "wrangler deploy"
+    "test": "node scripts/build.mjs --check && node test/retention.mjs && node test/e2e.mjs",
+    "deploy": "wrangler deploy",
+    "build": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
+    "esbuild": "0.28.2",
     "typescript": "^7.1.2",
     "wrangler": "^4.177.0"
   }
