@@ -46,7 +46,7 @@ export class D1Store implements Store {
   async listExpiredAttachments(doneBefore: string | null, orphanBefore: string) {
     // A null doneBefore matches no task, so only orphans expire. 500 per run is within R2 and D1 limits.
     const { results } = await this.q(
-      "SELECT id FROM attachments WHERE (task_id IS NULL AND created_at < ?) OR task_id IN (SELECT id FROM tasks WHERE status = 'done' AND updated_at < ?) LIMIT 500",
+      "SELECT id FROM attachments WHERE (task_id IS NULL AND created_at < ?) OR task_id IN (SELECT id FROM tasks WHERE updated_at < ?) LIMIT 500",
       orphanBefore, doneBefore).all<{ id: string }>();
     return results.map((r) => r.id);
   }
@@ -69,7 +69,7 @@ export class D1Store implements Store {
   async purge(doneBefore: string | null, now: string) {
     await this.q("DELETE FROM subscriptions WHERE expires_at <= ?", now).run();
     await this.q("DELETE FROM upload_links WHERE expires_at <= ?", now).run();
-    if (doneBefore) await this.q("DELETE FROM tasks WHERE status = 'done' AND updated_at < ? AND id NOT IN (SELECT task_id FROM attachments WHERE task_id IS NOT NULL)", doneBefore).run();
+    if (doneBefore) await this.q("DELETE FROM tasks WHERE updated_at < ? AND id NOT IN (SELECT task_id FROM attachments WHERE task_id IS NOT NULL)", doneBefore).run();
   }
   async listSubscriptions(name: string, event: string, now: string) {
     const { results } = await this.q("SELECT * FROM subscriptions WHERE agent = ? AND event = ? AND expires_at > ?", name, event, now).all<any>();

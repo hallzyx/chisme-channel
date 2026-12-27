@@ -1,4 +1,4 @@
-// Cleanup policy: finished tasks expire after RETENTION_DAYS. No platform code here.
+// Cleanup policy: tasks expire RETENTION_DAYS after their last activity. No platform code here.
 import type { Files, Store } from "./ports.ts";
 
 export const DEFAULT_RETENTION_DAYS = 30;

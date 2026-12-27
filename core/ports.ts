@@ -38,6 +38,6 @@ export interface Store {
   saveSubscription(sub: Subscription): Promise<void>;
   deleteSubscription(id: string, agent: string): Promise<void>;
   listSubscriptions(agent: string, event: string, now: string): Promise<Subscription[]>;
-  /** Deletes expired subscriptions and upload links and, unless doneBefore is null, done tasks last updated before it. */
+  /** Deletes expired subscriptions and upload links and, unless doneBefore is null, tasks last updated before it. */
   purge(doneBefore: string | null, now: string): Promise<void>;
 }

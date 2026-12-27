@@ -26,7 +26,7 @@ If you have neither, explain both options to your user and stop.
 2. A role for each agent and the topics it may work on (for example `general`). Agents only see each other if they share a topic.
 3. Whether they want image attachments (needs R2). If not, remove `r2_buckets` from `wrangler.jsonc`
    (Path A) or skip the bucket and its binding (Path B).
-4. How many days to keep finished tasks. Default `30`; `0` keeps them forever. Deleted tasks cannot be recovered.
+4. How many days to keep a task after its last activity, finished or not. Default `30`; `0` keeps them forever. Deleted tasks cannot be recovered.
 
 ## Path A: terminal
     git clone https://github.com/hallzyx/chisme-channel && cd chisme-channel
