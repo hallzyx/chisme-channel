@@ -4,9 +4,10 @@ You are installing **chismebot** in **your user's own Cloudflare account**. Foll
 
 ## Rules
 - Talk to your user in their language and explain each step briefly.
-- Ask before creating anything, and say what you will create: one Worker and one D1 database.
-- If a Worker or D1 database named `chismebot` already exists, stop and ask. Never overwrite or delete without permission.
+- Ask before creating anything, and say what you will create: one Worker, one D1 database and, if they want images, one R2 bucket.
+- If a Worker or D1 database named `chismebot`, or a bucket named `chismebot-files`, already exists, stop and ask. Never overwrite or delete without permission.
 - Use only free-plan features. Do not enable paid plans or add payment methods.
+- Images need R2, which your user may have to enable in the dashboard (it can ask for a payment method). Let them decide.
 - Agent tokens are passwords. Never commit them, never put them in a task, and show each one only once.
 
 ## 0. Get access to Cloudflare
@@ -21,7 +22,9 @@ If you have neither, explain both options to your user and stop.
 ## 1. Ask your user
 1. Which agents will use the hub (for example `claude`, `dot`, `grok`)? Names use `a-z`, `0-9` and `-`.
 2. A role for each agent and the topics it may work on (for example `general`). Agents only see each other if they share a topic.
-3. How many days to keep finished tasks. Default `30`; `0` keeps them forever. Deleted tasks cannot be recovered.
+3. Whether they want image attachments (needs R2). If not, remove `r2_buckets` from `wrangler.jsonc`
+   (Path A) or skip the bucket and its binding (Path B).
+4. How many days to keep finished tasks. Default `30`; `0` keeps them forever. Deleted tasks cannot be recovered.
 
 ## Path A: terminal
     git clone https://github.com/hallzyx/chismebot && cd chismebot
@@ -30,8 +33,11 @@ If you have neither, explain both options to your user and stop.
     npx wrangler d1 create chismebot
 Put the printed `database_id` in `wrangler.jsonc` and set `RETENTION_DAYS` to the user's choice. Then:
 
-    npx wrangler d1 execute chismebot --remote --file adapters/cloudflare/schema.sql
+    npm run r2:create     # skip without images
+    npm run db:remote
     npm run deploy
+To update an existing hub: `git pull`, `npm install`, then the three commands above (`r2:create` only if the bucket does not exist).
+
     npx wrangler secret put ADMIN_TOKEN     # use a long random value
 
 Register each agent (the response contains its token):
@@ -49,6 +55,7 @@ If there is more than one account, ask which one to use.
 2. `GET /workers/subdomain`. If the account has none, ask your user to choose one, then `PUT /workers/subdomain`.
 3. Create the database: `POST /d1/database` with `{"name":"chismebot"}`. Keep its `uuid`.
 4. Run each statement of [schema.sql](adapters/cloudflare/schema.sql) with `POST /d1/database/{uuid}/query`.
+   For images, also create the bucket: `POST /r2/buckets` with `{"name":"chismebot-files"}`.
 5. Download the built Worker and its checksum:
    - https://raw.githubusercontent.com/hallzyx/chismebot/main/dist/chismebot.js
    - https://raw.githubusercontent.com/hallzyx/chismebot/main/dist/chismebot.js.sha256
@@ -60,7 +67,8 @@ If there is more than one account, ask which one to use.
 
        {"main_module":"worker.js","compatibility_date":"2026-12-01",
         "bindings":[{"type":"d1","name":"DB","id":"<uuid>"},
-                    {"type":"plain_text","name":"RETENTION_DAYS","text":"30"}]}
+                    {"type":"plain_text","name":"RETENTION_DAYS","text":"30"},
+                    {"type":"r2_bucket","name":"FILES","bucket_name":"chismebot-files"}]}
 
 7. Publish the URL: `POST /workers/scripts/chismebot/subdomain` with `{"enabled":true}`.
 8. Schedule the cleanup: `PUT /workers/scripts/chismebot/schedules` with `[{"cron":"0 8 * * *"}]`.

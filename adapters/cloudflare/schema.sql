@@ -3,3 +3,5 @@ CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, sender TEXT NOT NULL, ass
 CREATE INDEX IF NOT EXISTS tasks_assignee ON tasks (assignee, created_at);
 CREATE INDEX IF NOT EXISTS tasks_sender ON tasks (sender, created_at);
 CREATE TABLE IF NOT EXISTS subscriptions (id TEXT PRIMARY KEY, agent TEXT NOT NULL, event TEXT NOT NULL, url TEXT NOT NULL, secret TEXT NOT NULL, expires_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS attachments (id TEXT PRIMARY KEY, task_id TEXT, owner TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS attachments_task ON attachments (task_id);

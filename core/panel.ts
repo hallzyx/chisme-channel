@@ -8,7 +8,7 @@ body{font:16px system-ui,sans-serif;max-width:30rem;margin:2rem auto;padding:0 1
 input,button{font:inherit;padding:.6rem;margin:.25rem 0;box-sizing:border-box;width:100%}
 li{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
 li button{width:auto}ul{padding:0}[hidden]{display:none!important}
-#link{word-break:break-all;border:1px solid;padding:.75rem}
+#link,#imageId{word-break:break-all;border:1px solid;padding:.75rem}
 </style>
 <h1>chismebot</h1>
 <p id="msg" role="status"></p>
@@ -25,6 +25,16 @@ li button{width:auto}ul{padding:0}[hidden]{display:none!important}
 <button id="copyToken">Copy token only</button>
 </section>
 <h2>Your bots</h2><ul id="bots"></ul>
+<h2>Send an image</h2>
+<form id="image">
+<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+<button>Upload</button>
+</form>
+<section id="uploaded" hidden>
+<p>Tell your bot: "send this image to dot, attachment id:"</p>
+<p id="imageId"></p>
+<button id="copyId">Copy id</button>
+</section>
 <h2>Add a bot</h2>
 <form id="add">
 <input id="name" placeholder="Name, e.g. dot2" pattern="[a-z0-9\\-]+" maxlength="64" required>
@@ -87,6 +97,20 @@ $("add").onsubmit = (event) => {
     $("name").value = "";
   });
 };
+$("image").onsubmit = (event) => {
+  event.preventDefault();
+  const file = $("file").files[0];
+  run(async () => {
+    say("Uploading...");
+    const res = await fetch("/upload?name=" + encodeURIComponent(file.name), { method: "POST", headers: { authorization: "Bearer " + password }, body: file });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    $("imageId").textContent = data.id;
+    $("uploaded").hidden = false;
+    say("Uploaded. Attach it within 24 hours.");
+  });
+};
+$("copyId").onclick = () => copy($("imageId").textContent);
 const copy = (text) => run(async () => { await navigator.clipboard.writeText(text); say("Copied."); });
 $("copyLink").onclick = () => copy($("link").textContent);
 $("copyToken").onclick = () => copy(token);

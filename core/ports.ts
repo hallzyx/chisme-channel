@@ -6,6 +6,13 @@ export type Task = {
   id: string; from: string; to: string; topic: string; title: string; details: string;
   status: Status; result: string | null; createdAt: string; updatedAt: string;
 };
+export type Attachment = { id: string; taskId: string | null; owner: string; name: string; type: string; size: number; createdAt: string };
+/** Where image bytes live. Optional: without it chismebot is text only. */
+export interface Files {
+  put(key: string, bytes: Uint8Array<ArrayBuffer>, type: string): Promise<void>;
+  get(key: string): Promise<Uint8Array<ArrayBuffer> | null>;
+  delete(keys: string[]): Promise<void>;
+}
 export type Subscription = { id: string; agent: string; event: string; url: string; secret: string; expiresAt: string };
 
 export interface Store {
@@ -18,6 +25,13 @@ export interface Store {
   /** Tasks sent by or assigned to the agent, newest first. */
   listTasks(agent: string, box: "inbox" | "sent", status?: Status): Promise<Task[]>;
   updateTask(task: Task): Promise<void>;
+  saveAttachment(file: Attachment): Promise<void>;
+  getAttachment(id: string): Promise<Attachment | null>;
+  listAttachments(taskId: string): Promise<Attachment[]>;
+  setAttachmentTask(id: string, taskId: string): Promise<void>;
+  /** Files whose task is about to be purged, plus uploads never attached to a task. */
+  listExpiredAttachments(doneBefore: string | null, orphanBefore: string): Promise<string[]>;
+  deleteAttachments(ids: string[]): Promise<void>;
   saveSubscription(sub: Subscription): Promise<void>;
   deleteSubscription(id: string, agent: string): Promise<void>;
   listSubscriptions(agent: string, event: string, now: string): Promise<Subscription[]>;

@@ -1,5 +1,5 @@
 // Cleanup policy: finished tasks expire after RETENTION_DAYS. No platform code here.
-import type { Store } from "./ports.ts";
+import type { Files, Store } from "./ports.ts";
 
 export const DEFAULT_RETENTION_DAYS = 30;
 
@@ -10,8 +10,15 @@ export function retentionDays(value: string | undefined): number {
   return days <= 36500 ? days : 0;
 }
 
-export async function cleanUp(store: Store, value: string | undefined, now = new Date()) {
+export async function cleanUp(store: Store, value: string | undefined, now = new Date(), files?: Files) {
   const days = retentionDays(value);
   const doneBefore = days > 0 ? new Date(now.getTime() - days * 86_400_000).toISOString() : null;
+  // Uploads that were never attached to a task live one day.
+  const gone = await store.listExpiredAttachments(doneBefore, new Date(now.getTime() - 86_400_000).toISOString());
+  // Without file storage the records are kept, so nothing is orphaned in the bucket.
+  if (files && gone.length) {
+    await files.delete(gone);
+    await store.deleteAttachments(gone);
+  }
   await store.purge(doneBefore, now.toISOString());
 }

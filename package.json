@@ -8,6 +8,8 @@
     "db:local": "wrangler d1 execute chismebot --local --file adapters/cloudflare/schema.sql",
     "dev": "wrangler dev",
     "test": "node scripts/build.mjs --check && node test/retention.mjs && node test/e2e.mjs",
+    "r2:create": "wrangler r2 bucket create chismebot-files",
+    "db:remote": "wrangler d1 execute chismebot --remote --file adapters/cloudflare/schema.sql",
     "deploy": "wrangler deploy",
     "build": "node scripts/build.mjs"
   },

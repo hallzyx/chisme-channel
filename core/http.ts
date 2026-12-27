@@ -1,6 +1,7 @@
 // Web-standard Request -> Response, usable on Workers, Neon Functions, Deno or Node.
 import { randomToken, sha256 } from "./crypto.ts";
 import { HubError } from "./errors.ts";
+import { OWNER, readLimited, saveImage } from "./files.ts";
 import { checkUrl } from "./events.ts";
 import { handleRpc, type Ctx } from "./mcp.ts";
 import { panel } from "./panel.ts";
@@ -47,6 +48,26 @@ export async function handle(req: Request, ctx: Ctx, adminToken: string | undefi
       // Never send token hashes or wake keys back.
       if (req.method === "GET") return json({ agents: (await ctx.store.listAgents()).map(({ name, role, topics }) => ({ name, role, topics })) });
       return json(await saveAgent(ctx, await body(req)));
+    }
+
+    // Capability link: the random id is the permission. It stops working when the task is deleted.
+    const file = pathname.match(/^\/files\/([0-9a-f-]{36})$/);
+    if (file && req.method === "GET") {
+      const meta = await ctx.store.getAttachment(file[1]);
+      const bytes = meta && ctx.files ? await ctx.files.get(meta.id) : null;
+      if (!meta || !bytes) return json({ error: "not found" }, 404);
+      return new Response(bytes, { headers: { "content-type": meta.type, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'", "referrer-policy": "no-referrer" } });
+    }
+
+    // Raw image bytes in the body. Panel password, or a bot token as Bearer or /upload/<token>.
+    const up = pathname.match(/^\/upload(?:\/([^/]+))?$/);
+    if (up && req.method === "POST") {
+      const key = bearer ?? up[1];
+      if (!key) return json({ error: "unauthorized" }, 401);
+      const isOwner = !!adminToken && adminToken.length >= MIN_ADMIN_TOKEN && (await sha256(key)) === (await sha256(adminToken));
+      const who = isOwner ? OWNER : (await ctx.store.getAgentByTokenHash(await sha256(key)))?.name;
+      if (!who) return json({ error: "unauthorized" }, 401);
+      return json(await saveImage(ctx, who, new URL(req.url).searchParams.get("name") ?? "", await readLimited(req)));
     }
 
     // /mcp with a Bearer header, or /mcp/<token> for clients that only accept a URL.

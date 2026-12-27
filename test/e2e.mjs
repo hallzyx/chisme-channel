@@ -45,7 +45,7 @@ const listed = await (await fetch(HUB + "/admin/agents", { headers: { authorizat
 const mine = listed.agents.find((a) => a.name === dot);
 assert.deepEqual(Object.keys(mine).sort(), ["name", "role", "topics"]);
 assert.equal((await rpc(dotT, "initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
-assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 6);
+assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 7);
 assert.deepEqual((await call(dotT, "list_agents")).structuredContent.agents.map((a) => a.name), [grok]);
 
 const sub = await rpc(dotT, "events/subscribe", { name: "task.updated", arguments: {}, cursor: null, delivery: { mode: "webhook", url: callback, secret: "whsec_" + key.toString("base64") } });
@@ -66,6 +66,29 @@ const evt = await wait((g) => g.msg.name === "task.updated" && g.msg.data.taskId
 const expected = "v1," + createHmac("sha256", key).update(`${evt.headers["webhook-id"]}.${evt.headers["webhook-timestamp"]}.${evt.body}`).digest("base64");
 assert.equal(evt.headers["webhook-signature"], expected);
 assert.equal((await call(dotT, "get_task", { id: task.id })).structuredContent.task.result, "Looks good");
+
+// Images: upload, attach, see, download, and permissions.
+const png = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), randomBytes(2 * 1024 * 1024)]);
+const upload = (key, data) => fetch(HUB + "/upload?name=cat.png", { method: "POST", headers: { authorization: `Bearer ${key}` }, body: data });
+assert.equal((await upload("bad", png)).status, 401);
+assert.equal((await upload(dotT, Buffer.from("<svg/>"))).status, 400);
+assert.equal((await upload(dotT, Buffer.concat([png, randomBytes(9 * 1024 * 1024)]))).status, 400);
+const mineImg = await (await upload(dotT, png)).json();
+const ownerImg = await (await upload(ADMIN, png.subarray(0, 100))).json();
+assert.equal((await call(grokT, "add_task", { ...args, to: dot, attachments: [mineImg.id] })).isError, true);
+const withImg = (await call(dotT, "add_task", { ...args, attachments: [mineImg.id, ownerImg.id] })).structuredContent.task;
+const seen = await call(grokT, "get_task", { id: withImg.id });
+assert.equal(seen.structuredContent.task.attachments.length, 2);
+assert.equal(seen.content.filter((c) => c.type === "image").length, 2);
+assert.ok(Buffer.from(seen.content[1].data, "base64").equals(png));
+assert.equal((await call(dotT, "add_task", { ...args, attachments: [mineImg.id] })).isError, true);
+const dl = await fetch(seen.structuredContent.task.attachments[0].url);
+assert.equal(dl.headers.get("content-type"), "image/png");
+assert.ok(Buffer.from(await dl.arrayBuffer()).equals(png));
+assert.equal((await call(outT, "get_task", { id: withImg.id })).isError, true);
+const copied = (await call(grokT, "add_image_from_url", { url: seen.structuredContent.task.attachments[0].url })).structuredContent.attachment;
+await call(grokT, "update_task", { id: withImg.id, status: "done", result: "here", attachments: [copied.id] });
+assert.equal((await call(dotT, "get_task", { id: withImg.id })).structuredContent.task.attachments.length, 3);
 
 // Removing a topic removes access to its tasks.
 await agent(grok, ["nothing"]);
