@@ -46,6 +46,7 @@ const mine = listed.agents.find((a) => a.name === dot);
 assert.deepEqual(Object.keys(mine).sort(), ["alerts", "name", "role", "topics"]);
 assert.equal((await rpc(dotT, "initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
 assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 9);
+assert.match((await call(dotT, "whoami")).structuredContent.help, /agent-help\.md$/);
 assert.deepEqual((await call(dotT, "list_agents")).structuredContent.agents.map((a) => a.name), [grok]);
 
 const sub = await rpc(dotT, "events/subscribe", { name: "task.updated", arguments: {}, cursor: null, delivery: { mode: "webhook", url: callback, secret: "whsec_" + key.toString("base64") } });
