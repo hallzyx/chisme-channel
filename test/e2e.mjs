@@ -4,7 +4,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 
 const HUB = process.env.HUB ?? "http://127.0.0.1:8787";
-const ADMIN = process.env.ADMIN_TOKEN ?? "local-admin";
+const ADMIN = process.env.ADMIN_TOKEN ?? "local-admin-password";
 const run = Date.now().toString(36);
 const key = randomBytes(32);
 const got = [];
@@ -36,6 +36,14 @@ const outT = await agent(outsider, [`health-${run}`]);
 
 assert.equal((await post("/mcp", "bad", {})).status, 401);
 assert.equal((await post("/admin/agents", dotT, {})).status, 401);
+
+const page = await fetch(HUB + "/panel");
+assert.equal(page.status, 200);
+assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+assert.equal((await fetch(HUB + "/admin/agents")).status, 401);
+const listed = await (await fetch(HUB + "/admin/agents", { headers: { authorization: `Bearer ${ADMIN}` } })).json();
+const mine = listed.agents.find((a) => a.name === dot);
+assert.deepEqual(Object.keys(mine).sort(), ["name", "role", "topics"]);
 assert.equal((await rpc(dotT, "initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
 assert.equal((await rpc(dotT, "tools/list")).result.tools.length, 6);
 assert.deepEqual((await call(dotT, "list_agents")).structuredContent.agents.map((a) => a.name), [grok]);

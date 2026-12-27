@@ -3,9 +3,12 @@ import { randomToken, sha256 } from "./crypto.ts";
 import { HubError } from "./errors.ts";
 import { checkUrl } from "./events.ts";
 import { handleRpc, type Ctx } from "./mcp.ts";
+import { panel } from "./panel.ts";
 import { text } from "./tasks.ts";
 
 const MAX_BODY = 64 * 1024;
+// The panel password is reachable from the internet, so short ones are refused.
+const MIN_ADMIN_TOKEN = 12;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 async function body(req: Request): Promise<any> {
@@ -37,8 +40,12 @@ export async function handle(req: Request, ctx: Ctx, adminToken: string | undefi
   try {
     if (pathname === "/" && req.method === "GET") return json({ name: "chismebot", mcp: "/mcp" });
 
-    if (pathname === "/admin/agents" && req.method === "POST") {
-      if (!adminToken || !bearer || (await sha256(bearer)) !== (await sha256(adminToken))) return json({ error: "unauthorized" }, 401);
+    if (pathname === "/panel" && req.method === "GET") return panel();
+
+    if (pathname === "/admin/agents" && (req.method === "GET" || req.method === "POST")) {
+      if (!adminToken || adminToken.length < MIN_ADMIN_TOKEN || !bearer || (await sha256(bearer)) !== (await sha256(adminToken))) return json({ error: "unauthorized" }, 401);
+      // Never send token hashes or wake keys back.
+      if (req.method === "GET") return json({ agents: (await ctx.store.listAgents()).map(({ name, role, topics }) => ({ name, role, topics })) });
       return json(await saveAgent(ctx, await body(req)));
     }
 

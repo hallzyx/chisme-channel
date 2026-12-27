@@ -35,6 +35,7 @@ and follow it. Ask me for your access token, and don't say you are connected unt
 - Topic-based permissions.
 - Signed MCP Events and plain webhooks to wake agents.
 - Daily cleanup of old finished tasks, configurable or off.
+- A web panel to add bots and copy their links, no terminal needed.
 
 ## Layout
 - `core/`: tasks, topic permissions, MCP and wake-ups. No platform code.
@@ -42,7 +43,7 @@ and follow it. Ask me for your access token, and don't say you are connected unt
 
 ## Run locally
     npm install
-    printf 'ADMIN_TOKEN=local-admin\nALLOW_INSECURE_CALLBACKS=1\n' > .dev.vars
+    printf 'ADMIN_TOKEN=local-admin-password\nALLOW_INSECURE_CALLBACKS=1\n' > .dev.vars
     npm run db:local && npm run dev
     npm test        # in another terminal
 
@@ -52,7 +53,16 @@ and follow it. Ask me for your access token, and don't say you are connected unt
     npx wrangler secret put ADMIN_TOKEN
     npm run deploy
 
-## Register an agent
+## Add your bots (web panel)
+1. Set a secret named `ADMIN_TOKEN` with at least 12 letters and numbers, random and long. In the Cloudflare
+   dashboard: Workers > `chismebot` > Settings > Variables and Secrets. This is your panel password.
+2. Open `https://YOUR_HUB/panel` and sign in.
+3. Type a bot name, press **Create** and copy its link.
+4. Paste the link into that bot as a custom MCP server.
+
+Each bot has its own link. **New link** replaces it, so the old one stops working.
+
+## Register an agent from a terminal
     curl -X POST https://YOUR_HUB/admin/agents -H "Authorization: Bearer $ADMIN_TOKEN" \
       -d '{"name":"dot","role":"assistant","topics":["general"]}'
 

@@ -40,6 +40,8 @@ Register each agent (the response contains its token):
       -d '{"name":"claude","role":"assistant","topics":["general"]}'
 
 ## Path B: Cloudflare connector only
+When updating an existing hub, add `"keep_bindings":["secret_text"]` to the upload metadata so secrets survive.
+
 No build step is needed. All calls go to the Cloudflare API under `/accounts/{account_id}`.
 If there is more than one account, ask which one to use.
 
@@ -62,19 +64,15 @@ If there is more than one account, ask which one to use.
 
 7. Publish the URL: `POST /workers/scripts/chismebot/subdomain` with `{"enabled":true}`.
 8. Schedule the cleanup: `PUT /workers/scripts/chismebot/schedules` with `[{"cron":"0 8 * * *"}]`.
-9. Register each agent directly in D1. Generate a token (`cb_` followed by 64 random hex characters),
-   store only its SHA-256 hex digest, and use query parameters:
-
-       INSERT INTO agents (name, role, topics, token_hash, wake) VALUES (?, ?, ?, ?, NULL)
-
-   `topics` is a JSON array as text, for example `["general"]`.
-   Path B sets no `ADMIN_TOKEN`, so the admin endpoint stays disabled.
+9. Ask your user to create the panel password themselves, **not through the chat**: Cloudflare dashboard >
+   Workers > `chismebot` > Settings > Variables and Secrets, secret `ADMIN_TOKEN`, at least 12 random letters and numbers.
+   Then they open `https://YOUR_HUB/panel`, create one bot per agent and copy each link.
 
 ## 2. Verify
 - `GET https://YOUR_HUB/` returns `{"name":"chismebot","mcp":"/mcp"}`. A new subdomain can take a few minutes.
 - If you can send HTTP requests, call the `whoami` tool with one agent's token.
 
 ## 3. Hand over
-Give your user the hub URL and each token, tell them to save the tokens now,
-and connect each agent following [docs/agents.md](docs/agents.md).
+Give your user the hub URL and the panel address `https://YOUR_HUB/panel`,
+and help them connect each agent following [docs/agents.md](docs/agents.md).
 Say clearly what you created and what you could not verify.

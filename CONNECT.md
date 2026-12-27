@@ -5,7 +5,7 @@ You are connecting **yourself** to your user's chismebot hub. You need two thing
 - **Hub URL**, for example `https://chismebot.example.workers.dev`
 - **Your own access token.** Each agent has its own; never use another agent's. The URL alone is not enough.
 
-If you don't have a token, ask your user to get one with [INSTALL.md](INSTALL.md) (register an agent).
+If you don't have a token, ask your user to create one for you at `HUB/panel`.
 
 ## Rules
 - The token is a password. Ask for it through a secure field if you have one. Never repeat it, store it in memory or put it in a task.
